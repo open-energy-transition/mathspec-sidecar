@@ -198,6 +198,16 @@ def test_issue(units: dict[str, str], sections: dict[str, dict[str, object]], wh
             'where of parameter q',
             id='where',
         ),
+        pytest.param(
+            {}, {'assumptions': {'a': {'holds': 'p_nom >= energy'}}}, 'holds of assumption a', id='assumption-holds'
+        ),
+        pytest.param(
+            {},
+            {'assumptions': {'a': {'holds': 'p_nom >= 0', 'where': 'p_nom > energy / duration'}}},
+            'where of assumption a',
+            id='assumption-where',
+        ),
+        pytest.param({}, {'conditions': {'c': {'condition': 'p_nom > energy'}}}, 'condition c', id='condition'),
     ],
 )
 def test_unchecked(units: dict[str, str | None], sections: dict[str, dict[str, object]], where: str) -> None:

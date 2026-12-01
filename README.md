@@ -72,8 +72,11 @@ Compare several specs by OEO class. Pass each spec and its sidecar as `SPEC=SIDE
 ```bash
 uv run mathspec-oeo compare \
   tests/fixtures/specs/library_generator.yaml=examples/semantics/library_generator.yaml \
-  tests/fixtures/specs/times_capacity.yaml=examples/semantics/times_capacity.yaml
+  tests/fixtures/specs/times_capacity.yaml=examples/semantics/times_capacity.yaml \
+  tests/fixtures/specs/osemosys.yaml=examples/semantics/osemosys.yaml
 ```
+
+The vendored specs in `tests/fixtures/specs/` are the PyPSA generator and TIMES capacity examples from mathspec, and the full OSeMOSYS (Open Source Energy Modelling System) model from `osemosys-mathspec`. Each has a sidecar in `examples/semantics/`.
 
 ## Findings
 

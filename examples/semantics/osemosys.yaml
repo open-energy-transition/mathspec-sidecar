@@ -1,0 +1,716 @@
+oeo_version: '2.14.0'
+mathspec_version: '0.5.0a1'
+dimensions:
+  REGION:
+    about: oeo:OEO_00360020
+    match: close
+    note: An OSeMOSYS region balances its own fuels and can trade with others; region of relevance covers any region a study uses.
+  _REGION:
+    about: oeo:OEO_00360020
+    match: close
+    note: The same labels as REGION, standing for the other end of a trade route.
+  TECHNOLOGY:
+    about: oeo:OEO_00000407
+    match: close
+    note: An OSeMOSYS technology is anything that converts, stores or delivers a fuel, including dummy and import technologies.
+  TIMESLICE:
+    match: none
+    note: >-
+      A recurring, non-contiguous part of the year, such as winter weekday nights. Time step (OEO_00030033) needs one
+      start and one end; typical period (OEO_00020089) is a time series.
+  FUEL:
+    about: oeo:OEO_00020039
+    match: close
+    note: >-
+      Most OSeMOSYS fuels are energy carriers. The set also holds electricity and heat, which OEO models as energy, not
+      as a material carrier, and energy services such as passenger-km. OEO has no class for all three.
+  YEAR:
+    about: oeo:OEO_00020097
+    match: exact
+  MODE_OF_OPERATION:
+    match: none
+    note: A way a technology can run, each with its own input and output ratios. OEO has no operating mode.
+  SEASON:
+    match: none
+    note: A recurring part of the year that groups time slices for storage. Like TIMESLICE, it is not a contiguous time step.
+  DAYTYPE:
+    match: none
+    note: >-
+      A recurring kind of day within a season, such as weekday. Typical day (OEO_00020091) is a time series, so it is a
+      data set, not a part of time.
+  DAILYTIMEBRACKET:
+    match: none
+    note: A recurring part of a day, such as morning. OEO has no recurring part of a day.
+  STORAGE:
+    about: oeo:OEO_00000159
+    match: close
+    note: An OSeMOSYS storage is a modelled storage facility, often the aggregate of many objects.
+  EMISSION:
+    about: oeo:OEO_00000147
+    match: close
+    note: >-
+      Each label is a kind of emission, such as CO2 (OEO has CO2 emission as a subclass). Models also use the set for
+      any tracked output, so it is not always an emission.
+names:
+  YearSplit:
+    about: oeo:OEO_00140127
+    match: broad
+    unit: a
+    note: >-
+      OSeMOSYS units are user-chosen. This sidecar uses PJ for energy, PJ/a for rates, GW for capacity, PJ for storage,
+      MEUR for money and Mt for emissions. It reads YearSplit, the share of the year a time slice stands for, as the
+      length of the slice in years, so a rate times YearSplit is an amount. TIMES g_yrfr has the same meaning with
+      unit 1. OEO has no year fraction class.
+  DiscountRate:
+    about: oeo:OEO_00240021
+    match: exact
+    unit: '1'
+    note: Given as a fraction (0.05), where the OEO definition states percent.
+  YearsSinceStart:
+    about: oeo:OEO_00030035
+    match: broad
+    unit: '1'
+    note: >-
+      Years from the first year to this one. A count of years, unit 1, because it is the exponent of a discount factor.
+      OEO has only time span in general.
+  YearsUntilEnd:
+    about: oeo:OEO_00030035
+    match: broad
+    unit: '1'
+    note: Years from this one to the end of the model period. A count of years, unit 1, like YearsSinceStart.
+  OperationalLife:
+    about: oeo:OEO_00020178
+    match: close
+    unit: '1'
+    note: >-
+      A count of years, unit 1, because it is an exponent in CapitalRecoveryFactor and the window of a sum over years.
+      The OEO class is the life of one object; this is the life of a technology's new capacity.
+  DepreciationMethod:
+    match: none
+    note: A method code, 1 for sinking fund and 2 for straight line. Not a quantity, so it has no unit.
+  SpecifiedAnnualDemand:
+    about: oeo:OEO_00140146
+    match: close
+    unit: PJ
+    note: The demand for a fuel in a year, spread over time slices by a profile. It can also be an energy service demand.
+  CapacityToActivityUnit:
+    match: none
+    unit: PJ/(GW*a)
+    note: >-
+      Converts capacity to activity per year (31.536 PJ per GW-year), like TIMES prc_capact. OEO has no such factor;
+      full load hours (OEO_00140144) is an outcome, not a conversion.
+  CapacityFactor:
+    about: oeo:OEO_00320072
+    match: broad
+    unit: '1'
+    note: >-
+      The most a unit of capacity can run in a time slice, a limit like TIMES coef_af_up. Net capacity factor
+      (OEO_00240016) is an outcome, not a limit. OEO has no availability factor.
+  AvailabilityFactor:
+    about: oeo:OEO_00140126
+    match: close
+    unit: '1'
+    note: The share of the year capacity is available after planned maintenance. OEO counts the same as time per year.
+  ResidualCapacity:
+    about: oeo:OEO_00010257
+    match: close
+    unit: GW
+    note: Capacity built before the model period and still in service in the year. A power capacity only in power units.
+  SpecifiedDemandProfile:
+    about: oeo:OEO_00140127
+    match: broad
+    unit: '1'
+    note: The share of the annual specified demand that falls in a time slice. OEO has only the value type.
+  CapacityOfOneTechnologyUnit:
+    about: oeo:OEO_00140128
+    match: close
+    unit: GW
+    note: The size of one unit where capacity comes in whole units. Block size is defined for power generating units only.
+  AccumulatedAnnualDemand:
+    about: oeo:OEO_00140146
+    match: close
+    unit: PJ
+    note: A demand for a fuel in a year that may be met at any time of the year.
+  InputActivityRatio:
+    about: oeo:OEO_00020423
+    match: broad
+    unit: '1'
+    note: >-
+      Fuel used per unit of activity (PJ per PJ here). With OutputActivityRatio it gives an efficiency value
+      (OEO_00140050), but alone it relates a flow to activity, which OEO has no class for.
+  OutputActivityRatio:
+    about: oeo:OEO_00020423
+    match: broad
+    unit: '1'
+    note: Fuel produced per unit of activity (PJ per PJ here). OEO has only the value type.
+  TradeRoute:
+    match: none
+    unit: '1'
+    note: One where a fuel may be traded between two regions, zero elsewhere. Network bookkeeping, not a quantity.
+  DiscountRateStorage:
+    about: oeo:OEO_00240021
+    match: exact
+    unit: '1'
+    note: Given as a fraction, like DiscountRate.
+  DaySplit:
+    about: oeo:OEO_00140127
+    match: broad
+    unit: a
+    note: The share of a year one daily time bracket stands for, read as a length in years like YearSplit.
+  Conversionls:
+    match: none
+    unit: '1'
+    note: One where a time slice falls in a season, zero elsewhere. A mapping between time sets, not a quantity.
+  Conversionld:
+    match: none
+    unit: '1'
+    note: One where a time slice falls on a day type, zero elsewhere. A mapping between time sets, not a quantity.
+  Conversionlh:
+    match: none
+    unit: '1'
+    note: One where a time slice falls in a daily time bracket, zero elsewhere. A mapping between time sets, not a quantity.
+  DaysInDayType:
+    match: none
+    unit: '1'
+    note: How many days of a day type one week of a season holds. A count of days, unit 1. OEO has no such count.
+  DailyTimeBracketCount:
+    match: none
+    unit: '1'
+    note: How many daily time brackets there are, the width of a window. Model bookkeeping.
+  TechnologyToStorage:
+    about: oeo:OEO_00140127
+    match: broad
+    unit: '1'
+    note: The share of a technology's activity in a mode that charges a storage. OEO has only the value type.
+  TechnologyFromStorage:
+    about: oeo:OEO_00140127
+    match: broad
+    unit: '1'
+    note: The share of a technology's activity in a mode that discharges a storage. OEO has only the value type.
+  StorageLevelStart:
+    about: oeo:OEO_00330012
+    match: close
+    unit: PJ
+    note: The energy in a storage at the start of the first year.
+  StorageMaxChargeRate:
+    about: oeo:OEO_00230001
+    match: close
+    unit: PJ/a
+    note: The highest rate a storage charges at, in PJ/a like every OSeMOSYS rate.
+  StorageMaxDischargeRate:
+    about: oeo:OEO_00230001
+    match: close
+    unit: PJ/a
+    note: The highest rate a storage discharges at.
+  MinStorageCharge:
+    about: oeo:OEO_00330013
+    match: close
+    unit: '1'
+    note: The lowest storage level as a share of storage capacity, a lower limit on the energy storage level.
+  OperationalLifeStorage:
+    about: oeo:OEO_00020178
+    match: close
+    unit: '1'
+    note: A count of years, unit 1, like OperationalLife.
+  CapitalCostStorage:
+    about: oeo:OEO_00020167
+    match: broad
+    unit: MEUR/PJ
+    note: The cost of one unit of new storage capacity. OEO has no specific investment cost.
+  ResidualStorageCapacity:
+    about: oeo:OEO_00230000
+    match: close
+    unit: PJ
+    note: Storage capacity built before the model period and still in service.
+  DiscountRateIdv:
+    about: oeo:OEO_00240021
+    match: exact
+    unit: '1'
+    note: A technology's own discount rate, given as a fraction.
+  CapitalCost:
+    about: oeo:OEO_00020167
+    match: broad
+    unit: MEUR/GW
+    note: The cost of one unit of new capacity, undiscounted. OEO has no specific investment cost.
+  VariableCost:
+    about: oeo:OEO_00040008
+    match: close
+    unit: MEUR/PJ
+    note: The cost of one unit of activity in a mode, not of one unit of output.
+  FixedCost:
+    about: oeo:OEO_00020168
+    match: broad
+    unit: MEUR/GW
+    note: >-
+      The cost of one unit of capacity in one model year. MEUR/GW, not MEUR/(GW*a), because the model sums annual costs
+      over YEAR as a count. OEO's fixed cost is an amount, not a cost per unit of capacity.
+  TotalAnnualMaxCapacity:
+    about: oeo:OEO_00010257
+    match: broad
+    unit: GW
+    note: An upper limit on the capacity in a year. OEO has no class for a limit set by a model.
+  TotalAnnualMinCapacity:
+    about: oeo:OEO_00010257
+    match: broad
+    unit: GW
+    note: A lower limit on the capacity in a year. OEO has no class for a limit set by a model.
+  TotalAnnualMaxCapacityInvestment:
+    about: oeo:OEO_00010257
+    match: broad
+    unit: GW
+    note: An upper limit on the capacity added in a year. OEO has no capacity addition and no model limit.
+  TotalAnnualMinCapacityInvestment:
+    about: oeo:OEO_00010257
+    match: broad
+    unit: GW
+    note: A lower limit on the capacity added in a year. OEO has no capacity addition and no model limit.
+  TotalTechnologyAnnualActivityUpperLimit:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: An upper limit on a technology's activity in a year. OEO has no activity class, and activity is not always energy.
+  TotalTechnologyAnnualActivityLowerLimit:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: A lower limit on a technology's activity in a year. OEO has no activity class.
+  TotalTechnologyModelPeriodActivityUpperLimit:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: An upper limit on a technology's activity over the model period. OEO has no activity class.
+  TotalTechnologyModelPeriodActivityLowerLimit:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: A lower limit on a technology's activity over the model period. OEO has no activity class.
+  ReserveMarginTagTechnology:
+    about: oeo:OEO_00140127
+    match: broad
+    unit: '1'
+    note: The share of a technology's capacity that counts towards the reserve margin. OEO has no reserve margin.
+  ReserveMarginTagFuel:
+    match: none
+    unit: '1'
+    note: One where a fuel needs a reserve margin, zero elsewhere. A tag, not a quantity.
+  ReserveMargin:
+    about: oeo:OEO_00020423
+    match: broad
+    unit: '1'
+    note: The capacity that has to stand behind peak production, as a multiple of it. OEO has no reserve margin.
+  RETagTechnology:
+    match: none
+    unit: '1'
+    note: One where a technology counts as renewable, zero elsewhere. A tag, not a quantity.
+  RETagFuel:
+    match: none
+    unit: '1'
+    note: One where a fuel counts towards the renewable target, zero elsewhere. A tag, not a quantity.
+  REMinProductionTarget:
+    about: oeo:OEO_00020255
+    match: close
+    unit: '1'
+    note: The least renewable energy share of target-fuel production, a lower limit on the share.
+  EmissionActivityRatio:
+    about: oeo:OEO_00340063
+    match: close
+    unit: Mt/PJ
+    note: Emission per unit of activity in a mode. OEO places emission factor value under fraction value, though its unit is a mass per energy here.
+  EmissionsPenalty:
+    about: oeo:OEO_00010268
+    match: close
+    unit: MEUR/Mt
+  AnnualExogenousEmission:
+    about: oeo:OEO_00010079
+    match: close
+    unit: Mt
+  AnnualEmissionLimit:
+    about: oeo:OEO_00010079
+    match: broad
+    unit: Mt
+    note: An upper limit on the emission of a year. OEO has no class for an emission limit value.
+  ModelPeriodExogenousEmission:
+    about: oeo:OEO_00010079
+    match: close
+    unit: Mt
+  ModelPeriodEmissionLimit:
+    about: oeo:OEO_00010079
+    match: broad
+    unit: Mt
+    note: An upper limit on the emission of the model period. OEO has no class for an emission limit value.
+  RateOfDemand:
+    about: oeo:OEO_00140146
+    match: close
+    unit: PJ/a
+    note: The rate a fuel is demanded at in a time slice, so the demand per year, not per slice.
+  NumberOfNewTechnologyUnits:
+    match: none
+    unit: '1'
+    note: How many whole units are built in a year. OEO has no count of units.
+  NewCapacity:
+    about: oeo:OEO_00010257
+    match: broad
+    unit: GW
+    note: Capacity added in a year. OEO has no class for a capacity addition.
+  AccumulatedNewCapacity:
+    about: oeo:OEO_00010257
+    match: close
+    unit: GW
+    note: Capacity built in the model period and still in service.
+  TotalCapacityAnnual:
+    about: oeo:OEO_00010257
+    match: close
+    unit: GW
+    note: All capacity in service in a year. A power capacity only for technologies whose capacity is in power units.
+  RateOfActivity:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: >-
+      The rate a technology runs at in a mode and a time slice. In PJ/a it is a power. OEO has no activity class, and
+      activity is not always energy.
+  RateOfTotalActivity:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate a technology runs at in a time slice, over every mode. OEO has no activity class.
+  Demand:
+    about: oeo:OEO_00140146
+    match: close
+    unit: PJ
+    note: The fuel demanded in a time slice, an amount.
+  RateOfProductionByTechnologyByMode:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate a technology produces a fuel at in a mode. OEO has only power in general.
+  RateOfProductionByTechnology:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate a technology produces a fuel at. OEO has only power in general.
+  RateOfProduction:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate a fuel is produced at, over every technology. OEO has only power in general.
+  Production:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: The fuel produced in a time slice. OEO has energy consumption value but no production value.
+  RateOfUseByTechnologyByMode:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate a technology uses a fuel at in a mode. OEO has only power in general.
+  RateOfUseByTechnology:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate a technology uses a fuel at. OEO has only power in general.
+  RateOfUse:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate a fuel is used at, over every technology. OEO has only power in general.
+  Use:
+    about: oeo:OEO_00240019
+    match: close
+    unit: PJ
+    note: The fuel used in a time slice.
+  ProductionAnnual:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: The fuel produced in a year. OEO has no production value.
+  UseAnnual:
+    about: oeo:OEO_00240019
+    match: close
+    unit: PJ
+    note: The fuel used in a year.
+  Trade:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: >-
+      The fuel one region sends another in a time slice, negative where it receives. OEO has import and export values
+      for electricity only.
+  TradeAnnual:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: The fuel one region sends another in a year. OEO has import and export values for electricity only.
+  TotalAnnualTechnologyActivityByMode:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: A technology's activity in a mode over a year. OEO has no activity class.
+  ProductionByTechnology:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: The fuel a technology produces in a time slice. OEO has no production value.
+  UseByTechnology:
+    about: oeo:OEO_00240019
+    match: close
+    unit: PJ
+    note: The fuel a technology uses in a time slice.
+  ModelPeriodCostByRegion:
+    about: oeo:OEO_00020116
+    match: close
+    unit: MEUR
+    note: Every discounted cost of a region over the model period.
+  RateOfStorageCharge:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate a storage charges at in a daily time bracket. OEO has only power in general.
+  RateOfStorageDischarge:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate a storage discharges at in a daily time bracket. OEO has only power in general.
+  NetChargeWithinYear:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: The net energy into a storage in a daily time bracket, over the year. OEO has no net charge class.
+  NetChargeWithinDay:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: The net energy into a storage in a daily time bracket, over one day. OEO has no net charge class.
+  StorageLevelYearStart:
+    about: oeo:OEO_00330012
+    match: close
+    unit: PJ
+    note: The energy in a storage at the start of a year.
+  StorageLevelYearFinish:
+    about: oeo:OEO_00330012
+    match: close
+    unit: PJ
+    note: The energy in a storage at the end of a year.
+  StorageLevelSeasonStart:
+    about: oeo:OEO_00330012
+    match: close
+    unit: PJ
+    note: The energy in a storage at the start of a season.
+  StorageLevelDayTypeStart:
+    about: oeo:OEO_00330012
+    match: close
+    unit: PJ
+    note: The energy in a storage at the start of the first day of a day type.
+  StorageLevelDayTypeFinish:
+    about: oeo:OEO_00330012
+    match: close
+    unit: PJ
+    note: The energy in a storage at the end of the last day of a day type.
+  StorageLowerLimit:
+    about: oeo:OEO_00330012
+    match: broad
+    unit: PJ
+    note: The lowest energy a storage may hold, a lower limit on its content. OEO has no such limit.
+  StorageUpperLimit:
+    about: oeo:OEO_00230000
+    match: close
+    unit: PJ
+    note: The highest energy a storage may hold, its capacity.
+  AccumulatedNewStorageCapacity:
+    about: oeo:OEO_00230000
+    match: close
+    unit: PJ
+    note: Storage capacity built in the model period and still in service.
+  NewStorageCapacity:
+    about: oeo:OEO_00230000
+    match: broad
+    unit: PJ
+    note: Storage capacity added in a year. OEO has no class for a capacity addition.
+  CapitalInvestmentStorage:
+    about: oeo:OEO_00020167
+    match: close
+    unit: MEUR
+    note: The undiscounted cost of the storage capacity built in a year.
+  DiscountedCapitalInvestmentStorage:
+    about: oeo:OEO_00020167
+    match: close
+    unit: MEUR
+    note: The investment cost of a year, discounted to the first year.
+  SalvageValueStorage:
+    about: oeo:OEO_00040003
+    match: broad
+    unit: MEUR
+    note: What storage capacity is still worth at the end of the model period. OEO has no salvage or residual value.
+  DiscountedSalvageValueStorage:
+    about: oeo:OEO_00040003
+    match: broad
+    unit: MEUR
+    note: The salvage value of storage, discounted to the first year. OEO has no salvage value.
+  TotalDiscountedStorageCost:
+    about: oeo:OEO_00040009
+    match: broad
+    unit: MEUR
+    note: Discounted storage investment less its discounted salvage value. OEO has only cost in general.
+  CapitalInvestment:
+    about: oeo:OEO_00020167
+    match: close
+    unit: MEUR
+    note: The undiscounted cost of the capacity built in a year.
+  DiscountedCapitalInvestment:
+    about: oeo:OEO_00020167
+    match: close
+    unit: MEUR
+    note: The investment cost of a year, discounted to the first year.
+  SalvageValue:
+    about: oeo:OEO_00040003
+    match: broad
+    unit: MEUR
+    note: What capacity is still worth at the end of the model period. OEO has no salvage or residual value.
+  DiscountedSalvageValue:
+    about: oeo:OEO_00040003
+    match: broad
+    unit: MEUR
+    note: The salvage value, discounted to the first year. OEO has no salvage value.
+  OperatingCost:
+    about: oeo:OEO_00040009
+    match: broad
+    unit: MEUR
+    note: The fixed and variable operating cost of a year. OEO has fixed cost and variable cost, but no operating cost.
+  DiscountedOperatingCost:
+    about: oeo:OEO_00040009
+    match: broad
+    unit: MEUR
+    note: The operating cost of a year, discounted from mid-year. OEO has no operating cost.
+  AnnualVariableOperatingCost:
+    about: oeo:OEO_00020145
+    match: close
+    unit: MEUR
+    note: The undiscounted variable operating cost of a year.
+  AnnualFixedOperatingCost:
+    about: oeo:OEO_00020168
+    match: close
+    unit: MEUR
+    note: The undiscounted fixed operating cost of a year.
+  TotalDiscountedCostByTechnology:
+    about: oeo:OEO_00040009
+    match: broad
+    unit: MEUR
+    note: Every discounted cost of a technology in a year, less its discounted salvage value. OEO has only cost in general.
+  TotalDiscountedCost:
+    about: oeo:OEO_00020116
+    match: close
+    unit: MEUR
+    note: Every discounted cost of a region in a year.
+  TotalTechnologyAnnualActivity:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: A technology's activity over a year. OEO has no activity class.
+  TotalTechnologyModelPeriodActivity:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: A technology's activity over the model period. OEO has no activity class.
+  TotalCapacityInReserveMargin:
+    about: oeo:OEO_00010257
+    match: broad
+    unit: PJ/a
+    note: The capacity that counts towards the reserve margin, in activity units per year. OEO has no reserve margin.
+  DemandNeedingReserveMargin:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: The rate of production that needs a reserve margin in a time slice. OEO has only power in general.
+  ProductionByTechnologyAnnual:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: The fuel a technology produces in a year. OEO has no production value.
+  UseByTechnologyAnnual:
+    about: oeo:OEO_00240019
+    match: close
+    unit: PJ
+    note: The fuel a technology uses in a year.
+  TotalREProductionAnnual:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: The fuel renewable technologies produce in a year. OEO has no renewable production value.
+  RETotalProductionOfTargetFuelAnnual:
+    about: oeo:OEO_00050019
+    match: broad
+    unit: PJ
+    note: The production of the fuels the renewable target counts, in a year. OEO has no production value.
+  AnnualTechnologyEmissionByMode:
+    about: oeo:OEO_00010079
+    match: close
+    unit: Mt
+    note: The emission a technology releases in a mode over a year.
+  AnnualTechnologyEmission:
+    about: oeo:OEO_00010079
+    match: close
+    unit: Mt
+    note: The emission a technology releases over a year.
+  AnnualTechnologyEmissionPenaltyByEmission:
+    about: oeo:OEO_00040009
+    match: broad
+    unit: MEUR
+    note: The undiscounted penalty on one emission of a technology in a year. OEO has emission price but no emission cost.
+  AnnualTechnologyEmissionsPenalty:
+    about: oeo:OEO_00040009
+    match: broad
+    unit: MEUR
+    note: The undiscounted penalty on every emission of a technology in a year. OEO has no emission cost.
+  DiscountedTechnologyEmissionsPenalty:
+    about: oeo:OEO_00040009
+    match: broad
+    unit: MEUR
+    note: The emissions penalty of a year, discounted from mid-year. OEO has no emission cost.
+  AnnualEmissions:
+    about: oeo:OEO_00010079
+    match: close
+    unit: Mt
+    note: The emission a region releases over a year.
+  ModelPeriodEmissions:
+    about: oeo:OEO_00010079
+    match: close
+    unit: Mt
+    note: The emission a region releases over the model period, exogenous emission included.
+  OutflowEachTS:
+    unit: PJ
+  OutflowAnnual:
+    unit: PJ
+  OutflowEachTSOfTrade:
+    unit: PJ
+  OutflowAnnualOfTrade:
+    unit: PJ
+  DiscountFactorStorage:
+    unit: '1'
+  DiscountFactorMidStorage:
+    unit: '1'
+  DiscountedCostOfStorage:
+    unit: MEUR
+  StorageLevelYearStartCarried:
+    unit: PJ
+  StorageLevelYearFinishCarried:
+    unit: PJ
+  StorageLevelSeasonStartCarried:
+    unit: PJ
+  StorageLevelDayTypeStartCarried:
+    unit: PJ
+  StorageLevelDayTypeFinishCarried:
+    unit: PJ
+  DiscountFactor:
+    unit: '1'
+  DiscountFactorMid:
+    unit: '1'
+  CapitalRecoveryFactor:
+    unit: '1'
+  PvAnnuity:
+    unit: '1'
+  DiscountedCostByTechnology:
+    unit: MEUR
+  DiscountedCostByRegion:
+    unit: MEUR
+  DiscountedCostOfEmissionsPenalty:
+    unit: MEUR

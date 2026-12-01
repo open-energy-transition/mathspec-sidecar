@@ -220,7 +220,7 @@ class _Checker:
         skipped = {
             *(f'piecewise {name}' for name in program.piecewise),
             *(f'sos {name}' for name in program.sos),
-            *(f'where of {where}' for where, mask in _wheres(program) if _compares_quantities(mask)),
+            *(where for where, mask in _masks(program) if _compares_quantities(mask)),
         }
         return UnitReport(
             checked=tuple(sorted(checked)),
@@ -230,18 +230,26 @@ class _Checker:
         )
 
 
-def _wheres(program: Program) -> list[tuple[str, Mask]]:
+def _masks(program: Program) -> list[tuple[str, Mask]]:
     entries = (
         ('parameter', program.parameters),
         ('variable', program.variables),
         ('constraint', program.constraints),
     )
-    return [
-        (f'{kind} {name}', entry.where)
+    wheres = [
+        (f'where of {kind} {name}', entry.where)
         for kind, group in entries
         for name, entry in group.items()
         if entry.where is not None
     ]
+    assumptions = [
+        (f'{part} of assumption {name}', mask)
+        for name, assumption in program.assumptions.items()
+        for part, mask in (('holds', assumption.holds), ('where', assumption.where))
+        if mask is not None
+    ]
+    conditions = [(f'condition {name}', condition.condition) for name, condition in program.conditions.items()]
+    return [*wheres, *assumptions, *conditions]
 
 
 def _compares_quantities(mask: Mask) -> bool:

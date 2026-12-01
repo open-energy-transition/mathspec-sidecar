@@ -1,0 +1,1204 @@
+# Vendored from willu47/osemosys-mathspec at commit 8ee1bf7: the merge of the fragments in
+# src/osemosys_mathspec/spec/, written by api.load_spec() and to_yaml() under mathspec 0.4.0.
+# It loads unchanged under mathspec 0.5.0a1.
+
+version: 0
+description: >-
+  OSeMOSYS 2017_11_08, the Open Source energy MOdelling SYStem, translated from the GNU MathProg file osemosys.txt.
+  It finds the least discounted cost of meeting demand for fuels in every region, over the whole model period, by choosing new capacity, activity, storage and trade.
+  Each constraint keeps the name it has in the MathProg file.
+  Where the MathProg file computes a value from the coordinates of YEAR (`y - min(YEAR)`, `max(YEAR) - y`), the data supplies it as a parameter (YearsSinceStart, YearsUntilEnd), because an expression here cannot read a dimension's coordinates.
+  A lag of one year, season or day type (`y-1`, `ls-1`, `ld-1`) is a shift of one position, so the file assumes, as OSeMOSYS does, that YEAR, SEASON and DAYTYPE are consecutive integers.
+  The default values of OSeMOSYS parameters, such as -1 for "no limit", are data preparation: the data arrives with them filled in, as otoole writes it.
+dimensions:
+  REGION:
+    dtype: str
+    description: regions, each balancing its own fuels
+  TECHNOLOGY:
+    dtype: str
+    description: technologies, anything that converts, stores or delivers a fuel
+  TIMESLICE:
+    dtype: str
+    description: the time slices a year is divided into
+  FUEL:
+    dtype: str
+    description: fuels, energy carriers and energy services
+  YEAR:
+    dtype: int
+    ordered: true
+    description: years of the model period, consecutive integers
+  MODE_OF_OPERATION:
+    dtype: str
+    description: the modes a technology runs in, each with its own input and output ratios
+  _REGION:
+    dtype: str
+    description: the same labels as REGION, standing for the other end of a trade route — OSeMOSYS's `rr`
+  SEASON:
+    dtype: int
+    ordered: true
+    description: seasons, consecutive integers in their chronological order
+  DAYTYPE:
+    dtype: int
+    ordered: true
+    description: day types, consecutive integers in their chronological order
+  DAILYTIMEBRACKET:
+    dtype: int
+    ordered: true
+    description: the brackets a day is divided into, integers in their chronological order
+  STORAGE:
+    dtype: str
+    description: storage facilities
+  EMISSION:
+    dtype: str
+    description: emissions, any output tracked and penalised or capped
+relations:
+  TradeReverse:
+    key: [REGION, _REGION]
+    values: {reverse_region: REGION, reverse_partner: _REGION}
+    description: >-
+      every (REGION, _REGION) pair mapped to the same pair the other way round: one row (r, rr, rr, r) per pair, data prep.
+      It is how a trade flow is read from the far end of its route
+parameters:
+  YearSplit:
+    dims: [TIMESLICE, YEAR]
+    dtype: float
+    description: the fraction of a year each time slice stands for
+  DiscountRate:
+    dims: [REGION]
+    dtype: float
+    description: the region's discount rate
+  YearsSinceStart:
+    dims: [YEAR]
+    dtype: float
+    description: years from the first year of the model period to this one, `y - min(YEAR)`, data prep
+  YearsUntilEnd:
+    dims: [YEAR]
+    dtype: float
+    description: >-
+      years from this one to the end of the model period, this year included, `max(YEAR) - y + 1`, data prep.
+      `YearsSinceStart + YearsUntilEnd` is the length of the model period in every year
+  OperationalLife:
+    dims: [REGION, TECHNOLOGY]
+    dtype: int
+    description: the years a unit of new capacity stays in service
+  DepreciationMethod:
+    dims: [REGION]
+    dtype: int
+    description: 1 for sinking-fund depreciation, 2 for straight-line depreciation
+  SpecifiedAnnualDemand:
+    dims: [REGION, FUEL, YEAR]
+    dtype: float
+    description: the annual demand for a fuel that has to be met in every time slice
+  CapacityToActivityUnit:
+    dims: [REGION, TECHNOLOGY]
+    dtype: float
+    description: the activity one unit of capacity yields when run for a whole year
+  CapacityFactor:
+    dims: [REGION, TECHNOLOGY, TIMESLICE, YEAR]
+    dtype: float
+    description: the most a unit of capacity can run in a time slice, per unit
+  AvailabilityFactor:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the share of the year capacity is available, after planned maintenance
+  ResidualCapacity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: capacity already installed before the model period, still in service
+  SpecifiedDemandProfile:
+    dims: [REGION, FUEL, TIMESLICE, YEAR]
+    dtype: float
+    description: the share of the annual specified demand falling in each time slice
+  CapacityOfOneTechnologyUnit:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the size of one unit where capacity is built in whole units; zero where it is continuous
+  AccumulatedAnnualDemand:
+    dims: [REGION, FUEL, YEAR]
+    dtype: float
+    description: an annual demand for a fuel that may be met at any time of the year
+  InputActivityRatio:
+    dims: [REGION, TECHNOLOGY, FUEL, MODE_OF_OPERATION, YEAR]
+    dtype: float
+    description: fuel used per unit of activity in a mode
+  OutputActivityRatio:
+    dims: [REGION, TECHNOLOGY, FUEL, MODE_OF_OPERATION, YEAR]
+    dtype: float
+    description: fuel produced per unit of activity in a mode
+  TradeRoute:
+    dims: [REGION, _REGION, FUEL, YEAR]
+    dtype: float
+    description: one where fuel may be traded from the region to the other, zero elsewhere
+  DiscountRateStorage:
+    dims: [REGION, STORAGE]
+    dtype: float
+    description: the discount rate of a storage facility
+  DaySplit:
+    dims: [DAILYTIMEBRACKET, YEAR]
+    dtype: float
+    description: the fraction of a year one daily time bracket stands for
+  Conversionls:
+    dims: [TIMESLICE, SEASON]
+    dtype: float
+    description: one where the time slice falls in the season, zero elsewhere
+  Conversionld:
+    dims: [TIMESLICE, DAYTYPE]
+    dtype: float
+    description: one where the time slice falls on the day type, zero elsewhere
+  Conversionlh:
+    dims: [TIMESLICE, DAILYTIMEBRACKET]
+    dtype: float
+    description: one where the time slice falls in the daily time bracket, zero elsewhere
+  DaysInDayType:
+    dims: [SEASON, DAYTYPE, YEAR]
+    dtype: float
+    description: how many days of the day type one week of the season holds
+  DailyTimeBracketCount:
+    dims: []
+    dtype: int
+    description: how many daily time brackets there are, data prep — the width of a window that reaches back to the first bracket of the day from any other
+  TechnologyToStorage:
+    dims: [REGION, TECHNOLOGY, STORAGE, MODE_OF_OPERATION]
+    dtype: float
+    description: the share of a technology's activity in a mode that charges the storage
+  TechnologyFromStorage:
+    dims: [REGION, TECHNOLOGY, STORAGE, MODE_OF_OPERATION]
+    dtype: float
+    description: the share of a technology's activity in a mode that discharges the storage
+  StorageLevelStart:
+    dims: [REGION, STORAGE]
+    dtype: float
+    description: the storage level at the start of the first year
+  StorageMaxChargeRate:
+    dims: [REGION, STORAGE]
+    dtype: float
+    description: the highest rate the storage charges at
+  StorageMaxDischargeRate:
+    dims: [REGION, STORAGE]
+    dtype: float
+    description: the highest rate the storage discharges at
+  MinStorageCharge:
+    dims: [REGION, STORAGE, YEAR]
+    dtype: float
+    description: the lowest storage level, as a share of the storage's capacity
+  OperationalLifeStorage:
+    dims: [REGION, STORAGE]
+    dtype: int
+    description: the years new storage capacity stays in service
+  CapitalCostStorage:
+    dims: [REGION, STORAGE, YEAR]
+    dtype: float
+    description: the cost of one unit of new storage capacity
+  ResidualStorageCapacity:
+    dims: [REGION, STORAGE, YEAR]
+    dtype: float
+    description: storage capacity already installed before the model period
+  DiscountRateIdv:
+    dims: [REGION, TECHNOLOGY]
+    dtype: float
+    description: the technology's own discount rate, which only its capital recovery factor reads; DiscountRate where the data gives none
+  CapitalCost:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the cost of one unit of new capacity
+  VariableCost:
+    dims: [REGION, TECHNOLOGY, MODE_OF_OPERATION, YEAR]
+    dtype: float
+    description: the cost of one unit of activity in a mode
+  FixedCost:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the annual cost of one unit of installed capacity
+  TotalAnnualMaxCapacity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the most capacity a technology may have in a year; -1 for no limit
+  TotalAnnualMinCapacity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the least capacity a technology must have in a year
+  TotalAnnualMaxCapacityInvestment:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the most new capacity a technology may gain in a year; -1 for no limit
+  TotalAnnualMinCapacityInvestment:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the least new capacity a technology must gain in a year
+  TotalTechnologyAnnualActivityUpperLimit:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the most activity a technology may have in a year; -1 for no limit
+  TotalTechnologyAnnualActivityLowerLimit:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the least activity a technology must have in a year
+  TotalTechnologyModelPeriodActivityUpperLimit:
+    dims: [REGION, TECHNOLOGY]
+    dtype: float
+    description: the most activity a technology may have over the model period; -1 for no limit
+  TotalTechnologyModelPeriodActivityLowerLimit:
+    dims: [REGION, TECHNOLOGY]
+    dtype: float
+    description: the least activity a technology must have over the model period
+  ReserveMarginTagTechnology:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: the share of a technology's capacity that counts towards the reserve margin
+  ReserveMarginTagFuel:
+    dims: [REGION, FUEL, YEAR]
+    dtype: float
+    description: one where production of the fuel needs a reserve margin, zero elsewhere
+  ReserveMargin:
+    dims: [REGION, YEAR]
+    dtype: float
+    description: the capacity that has to stand behind peak production, as a multiple of it
+  RETagTechnology:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    dtype: float
+    description: one where the technology is renewable, zero elsewhere
+  RETagFuel:
+    dims: [REGION, FUEL, YEAR]
+    dtype: float
+    description: one where the fuel counts towards the renewable target, zero elsewhere
+  REMinProductionTarget:
+    dims: [REGION, YEAR]
+    dtype: float
+    description: the least share of target-fuel production that has to be renewable
+  EmissionActivityRatio:
+    dims: [REGION, TECHNOLOGY, EMISSION, MODE_OF_OPERATION, YEAR]
+    dtype: float
+    description: emission released per unit of activity in a mode
+  EmissionsPenalty:
+    dims: [REGION, EMISSION, YEAR]
+    dtype: float
+    description: the cost of one unit of emission
+  AnnualExogenousEmission:
+    dims: [REGION, EMISSION, YEAR]
+    dtype: float
+    description: emission released in a year by anything outside the model
+  AnnualEmissionLimit:
+    dims: [REGION, EMISSION, YEAR]
+    dtype: float
+    description: the most emission a year may release; -1 for no limit
+  ModelPeriodExogenousEmission:
+    dims: [REGION, EMISSION]
+    dtype: float
+    description: emission released over the model period by anything outside the model
+  ModelPeriodEmissionLimit:
+    dims: [REGION, EMISSION]
+    dtype: float
+    description: the most emission the model period may release; -1 for no limit
+variables:
+  RateOfDemand:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate a fuel is demanded at in a time slice
+  NumberOfNewTechnologyUnits:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: CapacityOfOneTechnologyUnit != 0
+    bounds: {lower: 0.0}
+    domain: integer
+    missing: absent
+    description: how many whole units are built in the year; it exists only where capacity comes in units, since nothing reads it anywhere else
+  NewCapacity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: capacity built in the year
+  AccumulatedNewCapacity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: new capacity built in the model period and still in service
+  TotalCapacityAnnual:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: all capacity in service in the year
+  RateOfActivity:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, MODE_OF_OPERATION, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate a technology runs at in a mode, in a time slice
+  RateOfTotalActivity:
+    dims: [REGION, TECHNOLOGY, TIMESLICE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate a technology runs at in a time slice, over every mode
+  Demand:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the fuel demanded in a time slice
+  RateOfProductionByTechnologyByMode:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, MODE_OF_OPERATION, FUEL, YEAR]
+    where: OutputActivityRatio != 0
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate a technology produces a fuel at in a mode; it exists only where the mode produces the fuel, which is where MathProg's sum over modes reads it
+  RateOfProductionByTechnology:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate a technology produces a fuel at, over every mode
+  RateOfProduction:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate a fuel is produced at, over every technology
+  Production:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the fuel produced in a time slice
+  RateOfUseByTechnologyByMode:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, MODE_OF_OPERATION, FUEL, YEAR]
+    where: InputActivityRatio != 0
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate a technology uses a fuel at in a mode; it exists only where the mode uses the fuel, which is where MathProg's sum over modes reads it
+  RateOfUseByTechnology:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate a technology uses a fuel at, over every mode
+  RateOfUse:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate a fuel is used at, over every technology
+  Use:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the fuel used in a time slice
+  ProductionAnnual:
+    dims: [REGION, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the fuel produced over the year
+  UseAnnual:
+    dims: [REGION, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the fuel used over the year
+  Trade:
+    dims: [REGION, _REGION, TIMESLICE, FUEL, YEAR]
+    domain: continuous
+    missing: absent
+    description: the fuel sent from the region to the other in a time slice; negative where it is received
+  TradeAnnual:
+    dims: [REGION, _REGION, FUEL, YEAR]
+    domain: continuous
+    missing: absent
+    description: the fuel sent from the region to the other over the year
+  TotalAnnualTechnologyActivityByMode:
+    dims: [REGION, TECHNOLOGY, MODE_OF_OPERATION, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: a technology's activity in a mode over the year
+  ProductionByTechnology:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the fuel a technology produces in a time slice
+  UseByTechnology:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the fuel a technology uses in a time slice
+  ModelPeriodCostByRegion:
+    dims: [REGION]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: every discounted cost of the region over the model period
+  RateOfStorageCharge:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    domain: continuous
+    missing: absent
+    description: the rate the storage charges at in a daily time bracket
+  RateOfStorageDischarge:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    domain: continuous
+    missing: absent
+    description: the rate the storage discharges at in a daily time bracket
+  NetChargeWithinYear:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    domain: continuous
+    missing: absent
+    description: the net charge into the storage in a daily time bracket, over the year
+  NetChargeWithinDay:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    domain: continuous
+    missing: absent
+    description: the net charge into the storage in a daily time bracket, over one day
+  StorageLevelYearStart:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the storage level at the start of the year
+  StorageLevelYearFinish:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the storage level at the end of the year
+  StorageLevelSeasonStart:
+    dims: [REGION, STORAGE, SEASON, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the storage level at the start of the season
+  StorageLevelDayTypeStart:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the storage level at the start of the first day of the day type
+  StorageLevelDayTypeFinish:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the storage level at the end of the last day of the day type
+  StorageLowerLimit:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the lowest level the storage may hold
+  StorageUpperLimit:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the highest level the storage may hold, its capacity
+  AccumulatedNewStorageCapacity:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: new storage capacity built in the model period and still in service
+  NewStorageCapacity:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: storage capacity built in the year
+  CapitalInvestmentStorage:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the undiscounted cost of the storage capacity built in the year
+  DiscountedCapitalInvestmentStorage:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the cost of the storage capacity built in the year, discounted to the first year
+  SalvageValueStorage:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: what the storage capacity built in the year is still worth at the end of the model period
+  DiscountedSalvageValueStorage:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the salvage value of the storage, discounted to the first year
+  TotalDiscountedStorageCost:
+    dims: [REGION, STORAGE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the discounted cost of the storage, less its discounted salvage value
+  CapitalInvestment:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the undiscounted cost of the capacity built in the year
+  DiscountedCapitalInvestment:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the cost of the capacity built in the year, discounted to the first year
+  SalvageValue:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: what the capacity built in the year is still worth at the end of the model period
+  DiscountedSalvageValue:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the salvage value, discounted to the first year
+  OperatingCost:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the undiscounted fixed and variable operating cost of the year
+  DiscountedOperatingCost:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the operating cost of the year, discounted to the first year from mid-year
+  AnnualVariableOperatingCost:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the undiscounted variable operating cost of the year
+  AnnualFixedOperatingCost:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the undiscounted fixed operating cost of the year
+  TotalDiscountedCostByTechnology:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: every discounted cost of a technology in the year, less its discounted salvage value
+  TotalDiscountedCost:
+    dims: [REGION, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: every discounted cost of the region in the year
+  TotalTechnologyAnnualActivity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: a technology's activity over the year
+  TotalTechnologyModelPeriodActivity:
+    dims: [REGION, TECHNOLOGY]
+    domain: continuous
+    missing: absent
+    description: a technology's activity over the model period
+  TotalCapacityInReserveMargin:
+    dims: [REGION, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the capacity that counts towards the reserve margin, in activity units
+  DemandNeedingReserveMargin:
+    dims: [REGION, TIMESLICE, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the rate of production that needs a reserve margin, in a time slice
+  ProductionByTechnologyAnnual:
+    dims: [REGION, TECHNOLOGY, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the fuel a technology produces over the year
+  UseByTechnologyAnnual:
+    dims: [REGION, TECHNOLOGY, FUEL, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the fuel a technology uses over the year
+  TotalREProductionAnnual:
+    dims: [REGION, YEAR]
+    domain: continuous
+    missing: absent
+    description: the fuel renewable technologies produce over the year
+  RETotalProductionOfTargetFuelAnnual:
+    dims: [REGION, YEAR]
+    domain: continuous
+    missing: absent
+    description: the production of the fuels the renewable target counts, over the year
+  AnnualTechnologyEmissionByMode:
+    dims: [REGION, TECHNOLOGY, EMISSION, MODE_OF_OPERATION, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the emission a technology releases in a mode over the year
+  AnnualTechnologyEmission:
+    dims: [REGION, TECHNOLOGY, EMISSION, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the emission a technology releases over the year
+  AnnualTechnologyEmissionPenaltyByEmission:
+    dims: [REGION, TECHNOLOGY, EMISSION, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the undiscounted penalty on one emission of a technology in the year
+  AnnualTechnologyEmissionsPenalty:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the undiscounted penalty on every emission of a technology in the year
+  DiscountedTechnologyEmissionsPenalty:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the emissions penalty of the year, discounted to the first year from mid-year
+  AnnualEmissions:
+    dims: [REGION, EMISSION, YEAR]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the emission the region releases over the year
+  ModelPeriodEmissions:
+    dims: [REGION, EMISSION]
+    bounds: {lower: 0.0}
+    domain: continuous
+    missing: absent
+    description: the emission the region releases over the model period, exogenous emission included
+expressions:
+  OutflowEachTS:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    expression: Demand + Use + OutflowEachTSOfTrade
+    description: the fuel production has to cover in a time slice, demand and use, with every outflow another fragment adds to it
+  OutflowAnnual:
+    dims: [REGION, FUEL, YEAR]
+    expression: UseAnnual + AccumulatedAnnualDemand + OutflowAnnualOfTrade
+    description: the fuel production has to cover over the year, use and accumulated demand, with every outflow another fragment adds to it
+  OutflowEachTSOfTrade:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    expression: sum(Trade * TradeRoute, over=_REGION)
+    description: the fuel the region sends to other regions in a time slice, less what it receives
+  OutflowAnnualOfTrade:
+    dims: [REGION, FUEL, YEAR]
+    expression: sum(TradeAnnual * TradeRoute, over=_REGION)
+    description: the fuel the region sends to other regions over the year, less what it receives
+  DiscountFactorStorage:
+    dims: [REGION, STORAGE, YEAR]
+    expression: (1 + DiscountRateStorage) ** YearsSinceStart
+    description: what one unit of storage cost at the start of the year is worth in the first year
+  DiscountFactorMidStorage:
+    dims: [REGION, STORAGE, YEAR]
+    expression: (1 + DiscountRateStorage) ** (YearsSinceStart + 0.5)
+    description: what one unit of storage cost in the middle of the year is worth in the first year; declared by OSeMOSYS and read by none of its constraints
+  DiscountedCostOfStorage:
+    dims: [REGION, YEAR]
+    expression: sum(TotalDiscountedStorageCost, over=STORAGE)
+    description: the discounted cost of every storage facility in the region in the year
+  StorageLevelYearStartCarried:
+    dims: [REGION, STORAGE, YEAR]
+    description: the storage level a year starts with — the initial level, or where the previous year ended
+    cases:
+      first_year:
+        when: position(YEAR) == 0
+        expression: StorageLevelStart
+    otherwise: shift(StorageLevelYearStart + every_storage_period(NetChargeWithinYear), along=YEAR, offset=1)
+  StorageLevelYearFinishCarried:
+    dims: [REGION, STORAGE, YEAR]
+    description: the storage level a year ends with — where the next year starts, or the last year's own balance
+    cases:
+      last_year:
+        when: position(YEAR) == -1
+        expression: StorageLevelYearStart + every_storage_period(NetChargeWithinYear)
+    otherwise: shift(StorageLevelYearStart, along=YEAR, offset=-1)
+  StorageLevelSeasonStartCarried:
+    dims: [REGION, STORAGE, SEASON, YEAR]
+    description: the storage level a season starts with — where the year starts, or where the previous season ended
+    cases:
+      first_season:
+        when: position(SEASON) == 0
+        expression: StorageLevelYearStart
+    otherwise: shift(StorageLevelSeasonStart + sum(sum(NetChargeWithinYear, over=DAYTYPE), over=DAILYTIMEBRACKET), along=SEASON, offset=1)
+  StorageLevelDayTypeStartCarried:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, YEAR]
+    description: the storage level a day type starts with — where the season starts, or where the previous day type ended
+    cases:
+      first_daytype:
+        when: position(DAYTYPE) == 0
+        expression: StorageLevelSeasonStart
+    otherwise: shift(StorageLevelDayTypeStart + sum(NetChargeWithinDay * DaysInDayType, over=DAILYTIMEBRACKET), along=DAYTYPE, offset=1)
+  StorageLevelDayTypeFinishCarried:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, YEAR]
+    description: the storage level a day type ends with — where the year ends after the last day type of the last season, where the next season starts after the last day type of any other, and otherwise the next day type's finish less what that day type charges
+    cases:
+      last_daytype_of_last_season:
+        when: position(SEASON) == -1 AND position(DAYTYPE) == -1
+        expression: StorageLevelYearFinish
+      last_daytype_of_season:
+        when: position(SEASON) != -1 AND position(DAYTYPE) == -1
+        expression: shift(StorageLevelSeasonStart, along=SEASON, offset=-1)
+    otherwise: shift(StorageLevelDayTypeFinish - sum(NetChargeWithinDay * DaysInDayType, over=DAILYTIMEBRACKET), along=DAYTYPE, offset=-1)
+  DiscountFactor:
+    dims: [REGION, YEAR]
+    expression: (1 + DiscountRate) ** YearsSinceStart
+    description: what one unit of cost at the start of the year is worth in the first year
+  DiscountFactorMid:
+    dims: [REGION, YEAR]
+    expression: (1 + DiscountRate) ** (YearsSinceStart + 0.5)
+    description: what one unit of cost in the middle of the year is worth in the first year
+  CapitalRecoveryFactor:
+    dims: [REGION, TECHNOLOGY]
+    expression: (1 - (1 + DiscountRateIdv) ** (-1)) / (1 - (1 + DiscountRateIdv) ** (-OperationalLife))
+    description: the share of a technology's capital cost paid each year over its operational life, at its own discount rate DiscountRateIdv
+  PvAnnuity:
+    dims: [REGION, TECHNOLOGY]
+    expression: (1 - (1 + DiscountRate) ** (-OperationalLife)) * (1 + DiscountRate) / DiscountRate
+    description: the present value of an annuity over a technology's operational life
+  DiscountedCostByTechnology:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: DiscountedOperatingCost + DiscountedCapitalInvestment - DiscountedSalvageValue + DiscountedCostOfEmissionsPenalty
+    description: the discounted cost of a technology in the year, less its discounted salvage value, with every cost another fragment adds to it
+  DiscountedCostByRegion:
+    dims: [REGION, YEAR]
+    expression: sum(TotalDiscountedCostByTechnology, over=TECHNOLOGY) + DiscountedCostOfStorage
+    description: the discounted cost of every technology in the region in the year, with every cost another fragment adds to it
+  DiscountedCostOfEmissionsPenalty:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: DiscountedTechnologyEmissionsPenalty
+    description: the discounted emissions penalty of a technology, a cost of the year
+objective:
+  sense: minimize
+  expression: sum(TotalDiscountedCost)
+  description: the discounted cost of the whole system over the model period
+constraints:
+  EQ_SpecifiedDemand:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    where: SpecifiedAnnualDemand != 0
+    expression: SpecifiedAnnualDemand * SpecifiedDemandProfile / YearSplit == RateOfDemand
+  CAa1_TotalNewCapacity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: AccumulatedNewCapacity == sum_back(NewCapacity, along=YEAR, window=OperationalLife)
+    description: 'new capacity stays in service for its operational life — MathProg''s `sum{yy in YEAR: y-yy < OperationalLife && y-yy >= 0}`'
+  CAa2_TotalAnnualCapacity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: AccumulatedNewCapacity + ResidualCapacity == TotalCapacityAnnual
+  CAa3_TotalActivityOfEachTechnology:
+    dims: [REGION, TECHNOLOGY, TIMESLICE, YEAR]
+    expression: sum(RateOfActivity, over=MODE_OF_OPERATION) == RateOfTotalActivity
+  CAa4_Constraint_Capacity:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, YEAR]
+    expression: RateOfTotalActivity <= TotalCapacityAnnual * CapacityFactor * CapacityToActivityUnit
+  CAa5_TotalNewCapacity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: CapacityOfOneTechnologyUnit != 0
+    expression: CapacityOfOneTechnologyUnit * NumberOfNewTechnologyUnits == NewCapacity
+  CAb1_PlannedMaintenance:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: AvailabilityFactor < 1
+    expression: sum(RateOfTotalActivity * YearSplit, over=TIMESLICE) <= sum(TotalCapacityAnnual * CapacityFactor * YearSplit, over=TIMESLICE) * AvailabilityFactor * CapacityToActivityUnit
+    description: capacity great enough to meet the annual average activity, after planned maintenance
+  EBa1_RateOfFuelProduction1:
+    dims: [REGION, TIMESLICE, FUEL, TECHNOLOGY, MODE_OF_OPERATION, YEAR]
+    where: OutputActivityRatio != 0
+    expression: RateOfActivity * OutputActivityRatio == RateOfProductionByTechnologyByMode
+  EBa2_RateOfFuelProduction2:
+    dims: [REGION, TIMESLICE, FUEL, TECHNOLOGY, YEAR]
+    expression: sum(RateOfProductionByTechnologyByMode, over=MODE_OF_OPERATION) == RateOfProductionByTechnology
+  EBa3_RateOfFuelProduction3:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    where: sum(sum(OutputActivityRatio, over=TECHNOLOGY), over=MODE_OF_OPERATION) != 0
+    expression: sum(RateOfProductionByTechnology, over=TECHNOLOGY) == RateOfProduction
+  EBa4_RateOfFuelUse1:
+    dims: [REGION, TIMESLICE, FUEL, TECHNOLOGY, MODE_OF_OPERATION, YEAR]
+    where: InputActivityRatio != 0
+    expression: RateOfActivity * InputActivityRatio == RateOfUseByTechnologyByMode
+  EBa5_RateOfFuelUse2:
+    dims: [REGION, TIMESLICE, FUEL, TECHNOLOGY, YEAR]
+    where: sum(InputActivityRatio, over=MODE_OF_OPERATION) != 0
+    expression: sum(RateOfUseByTechnologyByMode, over=MODE_OF_OPERATION) == RateOfUseByTechnology
+  EBa6_RateOfFuelUse3:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    where: sum(sum(InputActivityRatio, over=TECHNOLOGY), over=MODE_OF_OPERATION) != 0
+    expression: sum(RateOfUseByTechnology, over=TECHNOLOGY) == RateOfUse
+  EBa7_EnergyBalanceEachTS1:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    where: sum(sum(OutputActivityRatio, over=TECHNOLOGY), over=MODE_OF_OPERATION) != 0
+    expression: RateOfProduction * YearSplit == Production
+  EBa8_EnergyBalanceEachTS2:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    where: sum(sum(InputActivityRatio, over=TECHNOLOGY), over=MODE_OF_OPERATION) != 0
+    expression: RateOfUse * YearSplit == Use
+  EBa9_EnergyBalanceEachTS3:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    where: SpecifiedAnnualDemand != 0
+    expression: RateOfDemand * YearSplit == Demand
+  EBa11_EnergyBalanceEachTS5:
+    dims: [REGION, TIMESLICE, FUEL, YEAR]
+    expression: Production >= OutflowEachTS
+  EBb1_EnergyBalanceEachYear1:
+    dims: [REGION, FUEL, YEAR]
+    expression: sum(Production, over=TIMESLICE) == ProductionAnnual
+  EBb2_EnergyBalanceEachYear2:
+    dims: [REGION, FUEL, YEAR]
+    expression: sum(Use, over=TIMESLICE) == UseAnnual
+  EBb4_EnergyBalanceEachYear4:
+    dims: [REGION, FUEL, YEAR]
+    expression: ProductionAnnual >= OutflowAnnual
+  EBa10_EnergyBalanceEachTS4:
+    dims: [REGION, _REGION, TIMESLICE, FUEL, YEAR]
+    where: TradeRoute != 0
+    expression: Trade == -at(Trade, by=TradeReverse[reverse_region, reverse_partner])
+    description: what one region sends another, the other receives — `Trade[r,rr] = -Trade[rr,r]`
+  EBb3_EnergyBalanceEachYear3:
+    dims: [REGION, _REGION, FUEL, YEAR]
+    expression: sum(Trade, over=TIMESLICE) == TradeAnnual
+  Acc1_FuelProductionByTechnology:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, FUEL, YEAR]
+    expression: RateOfProductionByTechnology * YearSplit == ProductionByTechnology
+  Acc2_FuelUseByTechnology:
+    dims: [REGION, TIMESLICE, TECHNOLOGY, FUEL, YEAR]
+    expression: RateOfUseByTechnology * YearSplit == UseByTechnology
+  Acc3_AverageAnnualRateOfActivity:
+    dims: [REGION, TECHNOLOGY, MODE_OF_OPERATION, YEAR]
+    expression: sum(RateOfActivity * YearSplit, over=TIMESLICE) == TotalAnnualTechnologyActivityByMode
+  Acc4_ModelPeriodCostByRegion:
+    dims: [REGION]
+    expression: sum(TotalDiscountedCost, over=YEAR) == ModelPeriodCostByRegion
+  S1_RateOfStorageCharge:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: sum(sum(sum(RateOfActivity * TechnologyToStorage * Conversionls * Conversionld * Conversionlh, over=TECHNOLOGY), over=MODE_OF_OPERATION), over=TIMESLICE) == RateOfStorageCharge
+    description: MathProg sums only where TechnologyToStorage > 0; a zero share adds nothing, and the assumptions hold the shares non-negative
+  S2_RateOfStorageDischarge:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: sum(sum(sum(RateOfActivity * TechnologyFromStorage * Conversionls * Conversionld * Conversionlh, over=TECHNOLOGY), over=MODE_OF_OPERATION), over=TIMESLICE) == RateOfStorageDischarge
+    description: MathProg sums only where TechnologyFromStorage > 0; a zero share adds nothing, and the assumptions hold the shares non-negative
+  S3_NetChargeWithinYear:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: sum((RateOfStorageCharge - RateOfStorageDischarge) * YearSplit * Conversionls * Conversionld * Conversionlh, over=TIMESLICE) == NetChargeWithinYear
+    description: MathProg sums only the time slices every conversion maps to the bracket; any other slice carries a zero conversion and adds nothing
+  S4_NetChargeWithinDay:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: (RateOfStorageCharge - RateOfStorageDischarge) * DaySplit == NetChargeWithinDay
+  S5_and_S6_StorageLevelYearStart:
+    dims: [REGION, STORAGE, YEAR]
+    expression: StorageLevelYearStartCarried == StorageLevelYearStart
+  S7_and_S8_StorageLevelYearFinish:
+    dims: [REGION, STORAGE, YEAR]
+    expression: StorageLevelYearFinishCarried == StorageLevelYearFinish
+  S9_and_S10_StorageLevelSeasonStart:
+    dims: [REGION, STORAGE, SEASON, YEAR]
+    expression: StorageLevelSeasonStartCarried == StorageLevelSeasonStart
+  S11_and_S12_StorageLevelDayTypeStart:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, YEAR]
+    expression: StorageLevelDayTypeStartCarried == StorageLevelDayTypeStart
+  S13_and_S14_and_S15_StorageLevelDayTypeFinish:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, YEAR]
+    expression: StorageLevelDayTypeFinishCarried == StorageLevelDayTypeFinish
+  SC1_LowerLimit_BeginningOfDailyTimeBracketOfFirstInstanceOfDayTypeInFirstWeekConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: 0 <= StorageLevelDayTypeStart + brackets_before(NetChargeWithinDay) - StorageLowerLimit
+  SC1_UpperLimit_BeginningOfDailyTimeBracketOfFirstInstanceOfDayTypeInFirstWeekConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: StorageLevelDayTypeStart + brackets_before(NetChargeWithinDay) - StorageUpperLimit <= 0
+  SC2_LowerLimit_EndOfDailyTimeBracketOfLastInstanceOfDayTypeInFirstWeekConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    where: position(DAYTYPE) > 0
+    expression: 0 <= StorageLevelDayTypeStart - shift(brackets_after(NetChargeWithinDay), along=DAYTYPE, offset=1) - StorageLowerLimit
+    description: MathProg's `if ld > min(DAYTYPE) then ...` leaves `0 <= 0` at the first day type, so no row stands there
+  SC2_UpperLimit_EndOfDailyTimeBracketOfLastInstanceOfDayTypeInFirstWeekConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    where: position(DAYTYPE) > 0
+    expression: StorageLevelDayTypeStart - shift(brackets_after(NetChargeWithinDay), along=DAYTYPE, offset=1) - StorageUpperLimit <= 0
+    description: MathProg's `if ld > min(DAYTYPE) then ...` leaves `0 <= 0` at the first day type, so no row stands there
+  SC3_LowerLimit_EndOfDailyTimeBracketOfLastInstanceOfDayTypeInLastWeekConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: 0 <= StorageLevelDayTypeFinish - brackets_after(NetChargeWithinDay) - StorageLowerLimit
+  SC3_UpperLimit_EndOfDailyTimeBracketOfLastInstanceOfDayTypeInLastWeekConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: StorageLevelDayTypeFinish - brackets_after(NetChargeWithinDay) - StorageUpperLimit <= 0
+  SC4_LowerLimit_BeginningOfDailyTimeBracketOfFirstInstanceOfDayTypeInLastWeekConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    where: position(DAYTYPE) > 0
+    expression: 0 <= shift(StorageLevelDayTypeFinish, along=DAYTYPE, offset=1) + brackets_before(NetChargeWithinDay) - StorageLowerLimit
+    description: MathProg's `if ld > min(DAYTYPE) then ...` leaves `0 <= 0` at the first day type, so no row stands there
+  SC4_UpperLimit_BeginningOfDailyTimeBracketOfFirstInstanceOfDayTypeInLastWeekConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    where: position(DAYTYPE) > 0
+    expression: shift(StorageLevelDayTypeFinish, along=DAYTYPE, offset=1) + brackets_before(NetChargeWithinDay) - StorageUpperLimit <= 0
+    description: MathProg's `if ld > min(DAYTYPE) then ...` leaves `0 <= 0` at the first day type, so no row stands there
+  SC5_MaxChargeConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: RateOfStorageCharge <= StorageMaxChargeRate
+  SC6_MaxDischargeConstraint:
+    dims: [REGION, STORAGE, SEASON, DAYTYPE, DAILYTIMEBRACKET, YEAR]
+    expression: RateOfStorageDischarge <= StorageMaxDischargeRate
+  SI1_StorageUpperLimit:
+    dims: [REGION, STORAGE, YEAR]
+    expression: AccumulatedNewStorageCapacity + ResidualStorageCapacity == StorageUpperLimit
+  SI2_StorageLowerLimit:
+    dims: [REGION, STORAGE, YEAR]
+    expression: MinStorageCharge * StorageUpperLimit == StorageLowerLimit
+  SI3_TotalNewStorage:
+    dims: [REGION, STORAGE, YEAR]
+    expression: sum_back(NewStorageCapacity, along=YEAR, window=OperationalLifeStorage) == AccumulatedNewStorageCapacity
+    description: new storage capacity stays in service for its operational life
+  SI4_UndiscountedCapitalInvestmentStorage:
+    dims: [REGION, STORAGE, YEAR]
+    expression: CapitalCostStorage * NewStorageCapacity == CapitalInvestmentStorage
+  SI5_DiscountingCapitalInvestmentStorage:
+    dims: [REGION, STORAGE, YEAR]
+    expression: CapitalInvestmentStorage / DiscountFactorStorage == DiscountedCapitalInvestmentStorage
+  SI6_SalvageValueStorageAtEndOfPeriod1:
+    dims: [REGION, STORAGE, YEAR]
+    where: OperationalLifeStorage <= YearsUntilEnd
+    expression: 0 == SalvageValueStorage
+    description: storage that reaches the end of its life within the model period is worth nothing at its end
+  SI7_SalvageValueStorageAtEndOfPeriod2:
+    dims: [REGION, STORAGE, YEAR]
+    where: (DepreciationMethod == 1 AND OperationalLifeStorage > YearsUntilEnd AND DiscountRateStorage == 0) OR (DepreciationMethod == 2 AND OperationalLifeStorage > YearsUntilEnd)
+    expression: CapitalInvestmentStorage * (1 - YearsUntilEnd / OperationalLifeStorage) == SalvageValueStorage
+    description: straight-line depreciation, or sinking-fund depreciation at a zero discount rate
+  SI8_SalvageValueStorageAtEndOfPeriod3:
+    dims: [REGION, STORAGE, YEAR]
+    where: DepreciationMethod == 1 AND OperationalLifeStorage > YearsUntilEnd AND DiscountRateStorage > 0
+    expression: CapitalInvestmentStorage * (1 - ((1 + DiscountRateStorage) ** YearsUntilEnd - 1) / ((1 + DiscountRateStorage) ** OperationalLifeStorage - 1)) == SalvageValueStorage
+    description: sinking-fund depreciation at a positive discount rate
+  SI9_SalvageValueStorageDiscountedToStartYear:
+    dims: [REGION, STORAGE, YEAR]
+    expression: SalvageValueStorage / (1 + DiscountRateStorage) ** (YearsSinceStart + YearsUntilEnd) == DiscountedSalvageValueStorage
+    description: the salvage value discounted over the whole model period; `YearsSinceStart + YearsUntilEnd` is `max(YEAR) - min(YEAR) + 1`
+  SI10_TotalDiscountedCostByStorage:
+    dims: [REGION, STORAGE, YEAR]
+    expression: DiscountedCapitalInvestmentStorage - DiscountedSalvageValueStorage == TotalDiscountedStorageCost
+  CC1_UndiscountedCapitalInvestment:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: CapitalCost * NewCapacity * CapitalRecoveryFactor * PvAnnuity == CapitalInvestment
+  CC2_DiscountingCapitalInvestment:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: CapitalInvestment / DiscountFactor == DiscountedCapitalInvestment
+  SV1_SalvageValueAtEndOfPeriod1:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: DepreciationMethod == 1 AND OperationalLife > YearsUntilEnd AND DiscountRate > 0
+    expression: SalvageValue == CapitalCost * NewCapacity * CapitalRecoveryFactor * PvAnnuity * (1 - ((1 + DiscountRate) ** YearsUntilEnd - 1) / ((1 + DiscountRate) ** OperationalLife - 1))
+    description: sinking-fund depreciation at a positive discount rate
+  SV2_SalvageValueAtEndOfPeriod2:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: (DepreciationMethod == 1 AND OperationalLife > YearsUntilEnd AND DiscountRate == 0) OR (DepreciationMethod == 2 AND OperationalLife > YearsUntilEnd)
+    expression: SalvageValue == CapitalCost * NewCapacity * CapitalRecoveryFactor * PvAnnuity * (1 - YearsUntilEnd / OperationalLife)
+    description: straight-line depreciation, or sinking-fund depreciation at a zero discount rate
+  SV3_SalvageValueAtEndOfPeriod3:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: OperationalLife <= YearsUntilEnd
+    expression: SalvageValue == 0
+    description: capacity that reaches the end of its life within the model period is worth nothing at its end
+  SV4_SalvageValueDiscountedToStartYear:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: DiscountedSalvageValue == SalvageValue / (1 + DiscountRate) ** (YearsSinceStart + YearsUntilEnd)
+    description: the salvage value discounted over the whole model period; `YearsSinceStart + YearsUntilEnd` is `max(YEAR) - min(YEAR) + 1`
+  OC1_OperatingCostsVariable:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: sum(VariableCost, over=MODE_OF_OPERATION) != 0
+    expression: sum(TotalAnnualTechnologyActivityByMode * VariableCost, over=MODE_OF_OPERATION) == AnnualVariableOperatingCost
+    description: MathProg indexes this over TIMESLICE too, and no term reads it, so each row there is the same row repeated; it is stated once
+  OC2_OperatingCostsFixedAnnual:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: TotalCapacityAnnual * FixedCost == AnnualFixedOperatingCost
+  OC3_OperatingCostsTotalAnnual:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: AnnualFixedOperatingCost + AnnualVariableOperatingCost == OperatingCost
+  OC4_DiscountedOperatingCostsTotalAnnual:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: OperatingCost / DiscountFactorMid == DiscountedOperatingCost
+  TDC1_TotalDiscountedCostByTechnology:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: DiscountedCostByTechnology == TotalDiscountedCostByTechnology
+  TDC2_TotalDiscountedCost:
+    dims: [REGION, YEAR]
+    expression: DiscountedCostByRegion == TotalDiscountedCost
+  TCC1_TotalAnnualMaxCapacityConstraint:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: TotalAnnualMaxCapacity != -1
+    expression: TotalCapacityAnnual <= TotalAnnualMaxCapacity
+  TCC2_TotalAnnualMinCapacityConstraint:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: TotalAnnualMinCapacity > 0
+    expression: TotalCapacityAnnual >= TotalAnnualMinCapacity
+  NCC1_TotalAnnualMaxNewCapacityConstraint:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: TotalAnnualMaxCapacityInvestment != -1
+    expression: NewCapacity <= TotalAnnualMaxCapacityInvestment
+  NCC2_TotalAnnualMinNewCapacityConstraint:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: TotalAnnualMinCapacityInvestment > 0
+    expression: NewCapacity >= TotalAnnualMinCapacityInvestment
+  AAC1_TotalAnnualTechnologyActivity:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: sum(RateOfTotalActivity * YearSplit, over=TIMESLICE) == TotalTechnologyAnnualActivity
+  AAC2_TotalAnnualTechnologyActivityUpperLimit:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: TotalTechnologyAnnualActivityUpperLimit != -1
+    expression: TotalTechnologyAnnualActivity <= TotalTechnologyAnnualActivityUpperLimit
+  AAC3_TotalAnnualTechnologyActivityLowerLimit:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    where: TotalTechnologyAnnualActivityLowerLimit > 0
+    expression: TotalTechnologyAnnualActivity >= TotalTechnologyAnnualActivityLowerLimit
+  TAC1_TotalModelHorizonTechnologyActivity:
+    dims: [REGION, TECHNOLOGY]
+    expression: sum(TotalTechnologyAnnualActivity, over=YEAR) == TotalTechnologyModelPeriodActivity
+  TAC2_TotalModelHorizonTechnologyActivityUpperLimit:
+    dims: [REGION, TECHNOLOGY]
+    where: TotalTechnologyModelPeriodActivityUpperLimit != -1
+    expression: TotalTechnologyModelPeriodActivity <= TotalTechnologyModelPeriodActivityUpperLimit
+  TAC3_TotalModelHorizenTechnologyActivityLowerLimit:
+    dims: [REGION, TECHNOLOGY]
+    where: TotalTechnologyModelPeriodActivityLowerLimit > 0
+    expression: TotalTechnologyModelPeriodActivity >= TotalTechnologyModelPeriodActivityLowerLimit
+  RM1_ReserveMargin_TechnologiesIncluded_In_Activity_Units:
+    dims: [REGION, YEAR]
+    where: ReserveMargin > 0
+    expression: sum(TotalCapacityAnnual * ReserveMarginTagTechnology * CapacityToActivityUnit, over=TECHNOLOGY) == TotalCapacityInReserveMargin
+    description: MathProg indexes this over TIMESLICE too, and no term reads it, so each row there is the same row repeated; it is stated once
+  RM2_ReserveMargin_FuelsIncluded:
+    dims: [REGION, TIMESLICE, YEAR]
+    where: ReserveMargin > 0
+    expression: sum(RateOfProduction * ReserveMarginTagFuel, over=FUEL) == DemandNeedingReserveMargin
+  RM3_ReserveMargin_Constraint:
+    dims: [REGION, TIMESLICE, YEAR]
+    where: ReserveMargin > 0
+    expression: DemandNeedingReserveMargin * ReserveMargin <= TotalCapacityInReserveMargin
+  RE1_FuelProductionByTechnologyAnnual:
+    dims: [REGION, TECHNOLOGY, FUEL, YEAR]
+    expression: sum(ProductionByTechnology, over=TIMESLICE) == ProductionByTechnologyAnnual
+  RE2_TechIncluded:
+    dims: [REGION, YEAR]
+    expression: sum(sum(ProductionByTechnologyAnnual * RETagTechnology, over=TECHNOLOGY), over=FUEL) == TotalREProductionAnnual
+  RE3_FuelIncluded:
+    dims: [REGION, YEAR]
+    expression: sum(sum(RateOfProduction * YearSplit * RETagFuel, over=TIMESLICE), over=FUEL) == RETotalProductionOfTargetFuelAnnual
+  RE4_EnergyConstraint:
+    dims: [REGION, YEAR]
+    expression: REMinProductionTarget * RETotalProductionOfTargetFuelAnnual <= TotalREProductionAnnual
+  RE5_FuelUseByTechnologyAnnual:
+    dims: [REGION, TECHNOLOGY, FUEL, YEAR]
+    expression: sum(RateOfUseByTechnology * YearSplit, over=TIMESLICE) == UseByTechnologyAnnual
+  E1_AnnualEmissionProductionByMode:
+    dims: [REGION, TECHNOLOGY, EMISSION, MODE_OF_OPERATION, YEAR]
+    where: EmissionActivityRatio != 0
+    expression: EmissionActivityRatio * TotalAnnualTechnologyActivityByMode == AnnualTechnologyEmissionByMode
+  E2_AnnualEmissionProduction:
+    dims: [REGION, TECHNOLOGY, EMISSION, YEAR]
+    expression: sum(AnnualTechnologyEmissionByMode, over=MODE_OF_OPERATION) == AnnualTechnologyEmission
+  E3_EmissionsPenaltyByTechAndEmission:
+    dims: [REGION, TECHNOLOGY, EMISSION, YEAR]
+    where: EmissionsPenalty != 0
+    expression: AnnualTechnologyEmission * EmissionsPenalty == AnnualTechnologyEmissionPenaltyByEmission
+  E4_EmissionsPenaltyByTechnology:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: sum(AnnualTechnologyEmissionPenaltyByEmission, over=EMISSION) == AnnualTechnologyEmissionsPenalty
+  E5_DiscountedEmissionsPenaltyByTechnology:
+    dims: [REGION, TECHNOLOGY, YEAR]
+    expression: AnnualTechnologyEmissionsPenalty / (1 + DiscountRate) ** (YearsSinceStart + 0.5) == DiscountedTechnologyEmissionsPenalty
+    description: DiscountFactorMid written out, since a fragment cannot divide by an expression another fragment defines
+  E6_EmissionsAccounting1:
+    dims: [REGION, EMISSION, YEAR]
+    expression: sum(AnnualTechnologyEmission, over=TECHNOLOGY) == AnnualEmissions
+  E7_EmissionsAccounting2:
+    dims: [REGION, EMISSION]
+    expression: sum(AnnualEmissions, over=YEAR) == ModelPeriodEmissions - ModelPeriodExogenousEmission
+  E8_AnnualEmissionsLimit:
+    dims: [REGION, EMISSION, YEAR]
+    where: AnnualEmissionLimit != -1
+    expression: AnnualEmissions + AnnualExogenousEmission <= AnnualEmissionLimit
+  E9_ModelPeriodEmissionsLimit:
+    dims: [REGION, EMISSION]
+    where: ModelPeriodEmissionLimit != -1
+    expression: ModelPeriodEmissions <= ModelPeriodEmissionLimit
+assumptions:
+  year_split_sums_to_one:
+    holds: sum(YearSplit, over=TIMESLICE) >= 0.9999 AND sum(YearSplit, over=TIMESLICE) <= 1.0001
+    description: '''Time Slice'' check'
+  years_since_start_counts_from_the_first_year:
+    holds: YearsSinceStart == 0
+    where: position(YEAR) == 0
+    description: YearsSinceStart is y - min(YEAR), zero in the first year
+  years_until_end_counts_to_the_last_year:
+    holds: YearsUntilEnd == 1
+    where: position(YEAR) == -1
+    description: YearsUntilEnd is max(YEAR) - y + 1, one in the last year
+  operational_life_is_not_negative:
+    holds: OperationalLife >= 0
+    description: a window of new capacity in service spans OperationalLife years; a life of 0 is an empty window, as in MathProg, where no capacity accumulates
+  trade_route_is_binary: TradeRoute == 0 OR TradeRoute == 1
+  operational_life_storage_is_not_negative:
+    holds: OperationalLifeStorage >= 0
+    description: a window of new storage capacity in service spans OperationalLifeStorage years; a life of 0 is an empty window, as in MathProg, where no capacity accumulates
+  storage_shares_are_non_negative:
+    holds: TechnologyToStorage >= 0 AND TechnologyFromStorage >= 0
+    description: S1 and S2 sum every share, where MathProg sums only the positive ones
+  conversion_ls_is_binary: Conversionls == 0 OR Conversionls == 1
+  conversion_ld_is_binary: Conversionld == 0 OR Conversionld == 1
+  conversion_lh_is_binary: Conversionlh == 0 OR Conversionlh == 1
+  capacity_investment_bounds_do_not_cross:
+    holds: TotalAnnualMaxCapacityInvestment >= TotalAnnualMinCapacityInvestment
+    where: TotalAnnualMaxCapacityInvestment != -1 AND TotalAnnualMinCapacityInvestment != 0
+    description: '''Capacity investment'' check'
+  annual_activity_limits_do_not_cross:
+    holds: TotalTechnologyAnnualActivityUpperLimit >= TotalTechnologyAnnualActivityLowerLimit
+    where: TotalTechnologyAnnualActivityUpperLimit != -1 AND TotalTechnologyAnnualActivityUpperLimit != 0 AND TotalTechnologyAnnualActivityLowerLimit != 0
+    description: '''Annual Activity'' check'
+  residual_capacity_within_max_capacity:
+    holds: TotalAnnualMaxCapacity >= ResidualCapacity
+    where: TotalAnnualMaxCapacity != -1 AND ResidualCapacity != 0
+    description: '''Capacity'' check 1'
+  residual_and_min_investment_within_max_capacity:
+    holds: TotalAnnualMaxCapacity >= ResidualCapacity + TotalAnnualMinCapacityInvestment
+    where: TotalAnnualMaxCapacity != -1 AND ResidualCapacity != 0
+    description: '''Capacity'' check 2'
+  max_capacity_can_meet_min_activity:
+    holds: sum(CapacityFactor * YearSplit, over=TIMESLICE) * TotalAnnualMaxCapacity * AvailabilityFactor * CapacityToActivityUnit >= TotalTechnologyAnnualActivityLowerLimit
+    where: TotalAnnualMaxCapacity != 0 AND TotalAnnualMaxCapacity != -1 AND TotalTechnologyAnnualActivityLowerLimit != 0 AND AvailabilityFactor != 0 AND CapacityToActivityUnit != 0
+    description: '''Minimum Annual activity'' check'
+  model_period_activity_limit_covers_annual_limits:
+    holds: TotalTechnologyModelPeriodActivityLowerLimit >= sum(TotalTechnologyAnnualActivityLowerLimit, over=YEAR)
+    where: TotalTechnologyModelPeriodActivityLowerLimit != 0
+    description: '''Model period activity limit'' check'
+  reserve_margin_tag_technology_is_a_share: ReserveMarginTagTechnology >= 0 AND ReserveMarginTagTechnology <= 1
+  reserve_margin_tag_fuel_is_binary: ReserveMarginTagFuel == 0 OR ReserveMarginTagFuel == 1
+  re_tag_technology_is_binary: RETagTechnology == 0 OR RETagTechnology == 1
+  re_tag_fuel_is_binary: RETagFuel == 0 OR RETagFuel == 1
+macros:
+  brackets_before:
+    args: [x]
+    kwargs: []
+    template: sum_back(x, along=DAILYTIMEBRACKET, window=DailyTimeBracketCount) - x
+    description: 'the sum over the daily time brackets strictly before this one — MathProg''s `sum{lhlh in DAILYTIMEBRACKET: lh-lhlh>0}`'
+  brackets_after:
+    args: [x]
+    kwargs: []
+    template: sum(x, over=DAILYTIMEBRACKET) - sum_back(x, along=DAILYTIMEBRACKET, window=DailyTimeBracketCount)
+    description: 'the sum over the daily time brackets strictly after this one — MathProg''s `sum{lhlh in DAILYTIMEBRACKET: lh-lhlh<0}`'
+  every_storage_period:
+    args: [x]
+    kwargs: []
+    template: sum(sum(sum(x, over=SEASON), over=DAYTYPE), over=DAILYTIMEBRACKET)
+    description: a sum over every season, day type and daily time bracket
