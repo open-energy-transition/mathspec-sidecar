@@ -1,0 +1,41 @@
+# Vendored from energy-models/mathspec examples/library/generator.yaml at commit 1ea31a70 (release 0.5.0a1).
+# SPDX-FileCopyrightText: mathspec Contributors
+#
+# SPDX-License-Identifier: MIT
+
+description: >-
+  PyPSA's `Generator`, wired to a port rather than straight to a bus, and cut
+  to what a dispatch spec needs: a fixed capacity, no availability profile, no
+  ramp limits.
+given:
+  variables:
+    Port_p:
+      dims: [snapshot, port]
+      description: declared by the surface, and fixed at each generator's port by `Generator_injection`
+  expressions:
+    total_cost: { dims: [] }
+dimensions:
+  snapshot: { dtype: datetime, description: dispatch periods }
+  port: { dtype: str, description: "the connections components make, one label per connection" }
+  generator: { dtype: str, description: "generating units, each on one port" }
+relations:
+  Generator_port: { key: generator, values: port }
+parameters:
+  Generator_p_nom: { dims: [generator], description: nominal power }
+  Generator_marginal_cost: { dims: [generator], description: cost of one unit of output }
+variables:
+  Generator_p:
+    dims: [snapshot, generator]
+    bounds: { lower: 0, upper: Generator_p_nom }
+    description: "`Generator-p` — what a generator produces in a snapshot"
+constraints:
+  Generator_injection:
+    description: >-
+      What a generator produces is what its port injects. PyPSA has no row for
+      this constraint, because PyPSA writes the generator into the balance.
+    dims: [snapshot, generator]
+    expression: at(Port_p, by=Generator_port[port]) == Generator_p
+expressions:
+  Generator_cost:
+    expression: sum(Generator_p * Generator_marginal_cost)
+    adds_to: total_cost
