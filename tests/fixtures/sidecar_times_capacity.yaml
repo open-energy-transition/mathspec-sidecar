@@ -1,0 +1,16 @@
+oeo_version: '2.14.0'
+mathspec_version: '0.5.0a1'
+dimensions:
+  timeslice: { match: none, note: recurring parts of a year }
+names:
+  ncap: { about: oeo:OEO_00010257, match: broad, unit: GW }
+  cap: { about: oeo:OEO_00010257, match: close, unit: GW }
+  ncap_pasti: { unit: GW }
+  act: { about: oeo:OEO_00000333, match: broad, unit: PJ/a }
+  coef_cpt: { unit: '1' }
+  coef_af_up: { unit: '1' }
+  g_yrfr: { unit: '1' }
+  prc_capact: { match: none, unit: PJ/GW/a, note: "capacity | activity conversion" }
+  obj_icost: { about: oeo:OEO_00020167, match: broad, unit: MEUR/GW }
+  obj_acost: { about: oeo:OEO_00040008, match: close, unit: MEUR*a/PJ }
+  rtp_vintyr: { match: none, note: index bookkeeping }

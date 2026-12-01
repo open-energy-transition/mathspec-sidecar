@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns="https://openenergyplatform.org/ontology/oeo/"
+     xml:base="https://openenergyplatform.org/ontology/oeo/"
+     xmlns:owl="http://www.w3.org/2002/07/owl#"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+     xmlns:xsd="http://www.w3.org/2001/XMLSchema#">
+    <owl:Ontology rdf:about="https://openenergyplatform.org/ontology/oeo/">
+        <owl:versionIRI rdf:resource="https://openenergyplatform.org/ontology/oeo/releases/2.14.0/oeo.owl"/>
+    </owl:Ontology>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00000150">
+        <rdfs:label xml:lang="en">energy</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00000333">
+        <rdfs:label xml:lang="en">power</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00010257">
+        <rdfs:label xml:lang="en">power capacity</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00020032">
+        <rdfs:label xml:lang="en">study region</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00020145">
+        <rdfs:label xml:lang="en">variable cost</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00020167">
+        <rdfs:label xml:lang="en">investment cost</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00040008">
+        <rdfs:label xml:lang="en">marginal cost</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00140040">
+        <rdfs:label xml:lang="en">demand</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00230003">
+        <rdfs:label xml:lang="en">nameplate capacity</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00390001">
+        <rdfs:label xml:lang="en">megawatt</rdfs:label>
+    </owl:Class>
+    <owl:Class rdf:about="https://openenergyplatform.org/ontology/oeo/OEO_00140012">
+        <rdfs:label xml:lang="en">obsolete economic value</rdfs:label>
+        <owl:deprecated rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</owl:deprecated>
+    </owl:Class>
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/BFO_0000001">
+        <rdfs:label xml:lang="en">entity</rdfs:label>
+    </owl:Class>
+</rdf:RDF>

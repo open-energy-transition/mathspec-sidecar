@@ -1,0 +1,12 @@
+oeo_version: 2.14.0
+mathspec_version: 0.5.0a1
+dimensions:
+  generator: { match: none, note: "a label set, tagged only when the OEO has a class for it" }
+names:
+  Generator_p_nom: { about: oeo:OEO_00010257, match: exact, unit: MW }
+  Generator_marginal_cost: { about: oeo:OEO_00040008, match: exact, unit: EUR/MWh }
+  Generator_p: { about: oeo:OEO_00000333, match: broad, unit: MW }
+  Port_p: { unit: MW }
+  total_cost: { unit: EUR }
+  Generator_injection: { match: none, note: a wiring row with no physical counterpart }
+  Generator_port: { match: none, note: the port each generator sits on }

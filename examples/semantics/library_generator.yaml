@@ -1,0 +1,47 @@
+oeo_version: '2.14.0'
+mathspec_version: '0.5.0a1'
+dimensions:
+  snapshot:
+    about: oeo:OEO_00030033
+    match: close
+    note: PyPSA labels a snapshot by its start time and weights it separately; time step is the period itself.
+  port:
+    match: none
+    note: >-
+      A point where a component connects to a bus. OEO has no such class; its port (OEO_00320032) is a harbour
+      for ships and grid node (OEO_00000296) is the bus, not the connection.
+  generator:
+    about: oeo:OEO_00000334
+    match: close
+    note: A PyPSA generator often aggregates several units of one technology at one bus.
+names:
+  Generator_p_nom:
+    about: oeo:OEO_00010257
+    match: exact
+    unit: MW
+  Generator_marginal_cost:
+    about: oeo:OEO_00040008
+    match: exact
+    unit: EUR/MWh
+  Generator_p:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: MW
+    note: The power a generator feeds in during one snapshot (its dispatch). OEO has only power in general.
+  Port_p:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: MW
+    note: The power a component injects at a port in one snapshot. OEO has no class for a flow at a connection.
+  Generator_cost:
+    about: oeo:OEO_00020145
+    match: close
+    unit: EUR/h
+    note: A cost rate, not a cost amount, because the fragment sums over snapshots without snapshot weightings.
+  total_cost:
+    about: oeo:OEO_00020116
+    match: close
+    unit: EUR/h
+    note: >-
+      EUR/h, not EUR, because the fragment has no snapshot weighting. PyPSA multiplies by snapshot weightings in
+      the full objective, which this fragment leaves out.

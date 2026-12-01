@@ -1,0 +1,85 @@
+oeo_version: '2.14.0'
+mathspec_version: '0.5.0a1'
+dimensions:
+  region:
+    about: oeo:OEO_00360020
+    match: close
+    note: A TIMES region can be a study subregion or an external region; region of relevance covers both.
+  period:
+    about: oeo:OEO_00020097
+    match: close
+    note: A TIMES period spans several years; the milestone year that labels it is a scenario year.
+  vintage:
+    match: none
+    note: >-
+      The period a capacity cohort was built in, including years before the model horizon. OEO has only the
+      commissioning date of one object (commissioning end, OEO_00020421).
+  process:
+    about: oeo:OEO_00000407
+    match: close
+    note: A TIMES process is any modelled technology in a region, including trade and dummy processes.
+  timeslice:
+    match: none
+    note: >-
+      A recurring, non-contiguous part of the year in a hierarchy (season, day type, hour). Time step
+      (OEO_00030033) needs one start and one end; typical period (OEO_00020089) is a time series.
+names:
+  coef_cpt:
+    about: oeo:OEO_00140127
+    match: broad
+    unit: '1'
+    note: The share of a vintage's capacity still in operation in a period. OEO has only the value type.
+  ncap_pasti:
+    about: oeo:OEO_00010257
+    match: broad
+    unit: GW
+    note: Capacity added in a vintage before the first period. OEO has no class for a capacity addition.
+  coef_af_up:
+    about: oeo:OEO_00320072
+    match: broad
+    unit: '1'
+    note: >-
+      An upper limit on the share of capacity a process can use in a timeslice. OEO has planned availability
+      (time per year) and net capacity factor (an outcome), but no availability factor.
+  prc_capact:
+    match: none
+    unit: PJ/GW/a
+    note: >-
+      Converts capacity to activity per year (31.536 PJ per GW-year). OEO has no such factor; full load hours
+      (OEO_00140144) is an outcome, not a conversion.
+  g_yrfr:
+    about: oeo:OEO_00140127
+    match: broad
+    unit: '1'
+    note: The share of the year a timeslice covers. OEO has no year fraction class.
+  obj_icost:
+    about: oeo:OEO_00020167
+    match: broad
+    unit: MEUR/GW
+    note: Investment cost per unit of new capacity, discounted to the base year. OEO has no specific investment cost.
+  obj_acost:
+    about: oeo:OEO_00040008
+    match: close
+    unit: MEUR*a/PJ
+    note: >-
+      Cost per unit of activity, discounted and summed over the years of the period, hence the extra year in
+      the unit. Plays the role of PyPSA's marginal cost.
+  ncap:
+    about: oeo:OEO_00010257
+    match: broad
+    unit: GW
+    note: Capacity added in a vintage. OEO has no class for a capacity addition.
+  cap:
+    about: oeo:OEO_00010257
+    match: close
+    unit: GW
+    note: >-
+      TIMES units are user-chosen. This sidecar uses GW for capacity, PJ/a for activity and MEUR for costs.
+      Capacity is a power capacity only for processes whose capacity is measured in power units.
+  act:
+    about: oeo:OEO_00000333
+    match: broad
+    unit: PJ/a
+    note: >-
+      The amount of a process's primary commodity per year in a timeslice. In PJ/a it is a power. OEO has no
+      activity class, and activity is not always energy (for example Mt of steel).
