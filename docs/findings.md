@@ -1,5 +1,7 @@
 # Findings: an OEO semantic sidecar for mathspec
 
+This note reports what a prototype sidecar found on two mathspec example specs. One comes from PyPSA (Python for Power System Analysis) and one from TIMES (The Integrated MARKAL-EFOM System). The OEO is the Open Energy Ontology. A sidecar is a YAML file kept next to a spec that gives each name an OEO class and a unit. The [recommendation](#recommendation) is at the end.
+
 ## Coverage
 
 - **OEO version:** 2.14.0 (`owl:versionIRI` https://openenergyplatform.org/ontology/oeo/releases/2.14.0/oeo.owl), from the pinned `oeo-full.owl`.
@@ -9,9 +11,9 @@
 ### Method
 
 1. Searched every OEO entity in the cached OWL file by `rdfs:label`, by alternative term (`IAO_0000118`, which also holds the German labels and acronyms), by `oboInOwl:hasExactSynonym` and by definition (`IAO_0000115`).
-2. Cross-checked the candidates in the TIB Terminology Service search API. Every OEO class TIB returned also exists in the cached file.
+2. Cross-checked the candidates in the search API of the TIB (German National Library of Science and Technology) Terminology Service. Every OEO class TIB returned also exists in the cached file.
 3. Read each candidate's definition and chose the class that denotes the quantity, not the process or role. No chosen class is `owl:deprecated`.
-4. Classified each match with SKOS terms: `exact`, `close`, `broad` (the OEO class is more general) or `none`.
+4. Classified each match with SKOS (Simple Knowledge Organization System) mapping terms: `exact`, `close`, `broad` (the OEO class is more general) or `none`.
 
 ### PyPSA generator (`library_generator.yaml`)
 
@@ -71,27 +73,35 @@ What the numbers say:
 
 ### OEO gaps
 
-Each gap is a candidate OEO term proposal. The labels and definitions are drafts.
+Each gap is a candidate OEO term proposal. The labels and definitions are drafts. `docs/drafts/oeo-term-proposals.md` turns five of them into proposals and says why it leaves out the other six.
 
 | Spec names | Draft label | Draft definition |
 |---|---|---|
-| `timeslice` | time slice | A time slice is a temporal region that groups recurring parts of a year with similar characteristics, such as winter weekday nights, and that a model treats as one time step. |
+| `timeslice` | time slice | A time slice is a one-dimensional temporal region that groups recurring parts of a year with similar characteristics, such as winter weekday nights, and that an energy system model treats as one unit of time. |
 | `vintage` | vintage | A vintage is a time step in which a cohort of artificial objects of the same technology is commissioned. |
-| `g_yrfr` | year fraction | A year fraction is a fraction value that states the share of a year that a time step or time slice covers. |
+| `g_yrfr` | year fraction | A year fraction is a fraction value that states the share of a year that a time slice or time step covers. |
 | `ncap`, `ncap_pasti` | capacity addition | A capacity addition is a power capacity of the artificial objects of one technology that are commissioned in one time step. |
 | `coef_cpt` | capacity survival share | A capacity survival share is a fraction value that states the share of a capacity addition of one vintage that is still in operation in a later time step. |
-| `coef_af_up` | availability factor | An availability factor is a utilisation value that states the maximum share of a power capacity that can be used in a time step. |
+| `coef_af_up` | availability factor | An availability factor is a utilisation value that states the maximum share of a power capacity that can be used in a time step or time slice. |
 | `prc_capact` | capacity-to-activity factor | A capacity-to-activity factor is a relational quantity value that states the activity that one unit of capacity yields when used fully for one year. |
 | `act` | process activity | A process activity is a process attribute that quantifies how much of its main commodity a modelled technology produces or uses per time unit. |
 | `obj_icost` | specific investment cost | A specific investment cost is an investment cost per unit of power capacity of an artificial object. |
 | `Generator_p`, `Port_p` | dispatched power | Dispatched power is a power that an energy transformation unit feeds in or takes out during one time step. |
 | `port` | component port | A component port is a model component that represents the point where a modelled component connects to a node of a network model. |
 
-The label *port* is taken in the OEO by a harbour for ships (`OEO_00320032`), so the last proposal needs another label.
+The label *port* is taken in the OEO by a harbour for ships (`OEO_00320032`), so that candidate would need another label.
 
 ## Unit checks
 
 Run with `uv run mathspec-oeo check SPEC SIDECAR` on each vendored spec and its sidecar in `examples/semantics/`. Both pass: no issues, nothing unchecked, exit code 0.
+
+The checker applies these rules, from plan section 4:
+
+1. Two units agree only if the factor between them is exactly 1. So `MWh` and `MW*h` agree, but `MW` and `kW` do not, because the data would not be converted.
+2. A sum or difference needs both sides to agree. A product or quotient multiplies or divides the units.
+3. A power keeps its unit only if the exponent folds to a number, such as `-1`, `1/2` or `2*3`. Otherwise the exponent and the base must both be dimensionless.
+4. A constant is a wildcard. It takes the unit of the other operand.
+5. A name without a unit is unknown. Every check above it is reported as unchecked, not as passed.
 
 | Spec | Issues | Checked | Unchecked | Objective unit |
 |---|---|---|---|---|
@@ -100,7 +110,7 @@ Run with `uv run mathspec-oeo check SPEC SIDECAR` on each vendored spec and its 
 
 Each finding below says whether it is about the spec, a sidecar choice or a limit of the checker.
 
-1. **PyPSA cost per snapshot (spec).** `Generator_cost` is `sum(Generator_p * Generator_marginal_cost)` with no snapshot weighting, so its unit is MW × EUR/MWh = EUR/h, a cost rate. Declaring `total_cost` as EUR fails with `adds_to total_cost from Generator_cost: term and target units disagree: EUR * megawatt / megawatt_hour vs EUR`. Declaring `Generator_cost` as EUR as well fails one step earlier, with `expression Generator_cost: computed and declared units disagree`. The sidecar declares both as EUR/h. Full PyPSA multiplies by the snapshot weightings in the objective, which this fragment leaves out. If the fragment's `total_cost` is meant to be a cost in EUR, this is a spec bug. This is the result the plan expected.
+1. **PyPSA cost per snapshot (spec).** `Generator_cost` is `sum(Generator_p * Generator_marginal_cost)` with no snapshot weighting, so its unit is MW × EUR/MWh = EUR/h, a cost rate. Declaring `total_cost` as EUR fails with `adds_to total_cost from Generator_cost: term and target units disagree: EUR * megawatt / megawatt_hour vs EUR`. Declaring `Generator_cost` as EUR as well fails one step earlier, with `expression Generator_cost: computed and declared units disagree`. The sidecar declares both as EUR/h. Full PyPSA multiplies by the snapshot weightings in the objective, which this fragment leaves out. mathspec's own full PyPSA example does weight: `Process_opex` in `examples/pypsa/process.yaml` multiplies by `snapshot_weightings_objective`. The library's `surface.yaml` describes `total_cost` as "what running the system costs", and no description in the fragment states a unit. So the fragment's total is a cost in EUR only if every snapshot lasts one hour. If it is meant to be a cost in EUR, this is a spec bug. This is the result the plan expected.
 2. **TIMES activity per year (sidecar choice).** EQ_CAPACT compares activity with `coef_af_up * prc_capact * g_yrfr * cap`. With `prc_capact` in PJ/(GW·a) and `g_yrfr` dimensionless, the right side is PJ/a, so `act` must be PJ/a. With `act: PJ` the check fails: `constraint eq_capact_up: lhs and rhs units disagree: petajoule vs petajoule / year`, and the objective fails as well (`megaEUR vs megaEUR * year`).
 3. **TIMES activity cost carries a year (sidecar choice, spec description gap).** With `act` in PJ/a, `obj_acost` must be MEUR·a/PJ for the two objective terms to agree. With `obj_acost: MEUR/PJ` the check fails: `objective: terms disagree: megaEUR vs megaEUR / year`. The extra year is the sum over the years of a period that TIMES folds into OBJ_ACOST. The spec describes `obj_acost` only as "the cost of a unit of activity, discounted", so the year sum is invisible in the spec.
 4. **Two consistent TIMES unit sets (checker limit).** A second assignment also passes with no issues: `act` PJ, `g_yrfr` in years (`a`, the length of the timeslice) and `obj_acost` MEUR/PJ. The checker proves each assignment consistent, but it cannot choose between them. The choice is whether "per year" is a time dimension or a count of years. The sidecar keeps PJ/a, because then `act` lines up with PyPSA's power in the comparison, and says so in the `cap` note. Any unit label in mathspec (#836) would have to state this choice per spec.
@@ -153,4 +163,47 @@ Both are changes to the OSeMOSYS spec, not to this package. Once it is ported to
 
 ## Recommendation
 
-TODO
+**Short answer:** go on a `unit:` label in mathspec, go on five OEO terms, and go on the OET (Open Energy Transition) tool with a narrower focus on units. No-go on asking mathspec to adopt the sidecar format or to check units.
+
+### What the prototype measured
+
+1. **Hit rate.** Over non-given parameters and variables, the PyPSA generator has 2 of 3 names (67%) at `exact` or `close`. TIMES capacity has 2 of 10 (20%). Across both, 4 of 13 (31%) match well, 8 (62%) only `broad` and 1 (8%) not at all.
+2. **Main OEO gaps.** The OEO lacks the time structure of capacity-expansion models (time slice, vintage, year fraction). It also lacks capacity stocks and flows (capacity addition, survival share) and common model coefficients (availability factor, specific investment cost). Seven of ten TIMES names fall back to a general class that says little more than the unit.
+3. **Comparison.** Only 3 of 13 rows in the PyPSA versus TIMES table hold names from both specs. One of them, *marginal cost*, joins units of different dimensions (EUR/MWh and MEUR·a/PJ). So an OEO class alone does not line up two models. The unit has to travel with it.
+4. **Unit checks.** Unit strings on 16 names were enough for all 11 checks in both specs (bounds, constraints, `adds_to` targets and the objective), with none left unchecked. The checker found that the PyPSA generator fragment adds a cost rate (EUR/h) to `total_cost`. It also found that TIMES activity must be per year, and that `obj_acost` then hides a sum over years. Two different TIMES unit sets both pass, so only the spec author can say which one is meant.
+
+### (a) Propose a sidecar, `unit:` or `tags:` upstream to mathspec
+
+**Go for an unchecked `unit:` string, or `tags: {unit: ...}`, as a comment on mathspec issue #836. No-go for an upstream sidecar format or for checking.**
+
+1. The checker needs only a free unit string per name. The `unit:` that #836 asks for gives it exactly that, and mathspec would not need to parse it.
+2. The findings that matter are about the spec, not the ontology. The PyPSA cost rate and the TIMES year choice are the author's intent, so they belong in the spec file, not in a file beside it.
+3. A sidecar drifts from its spec. It cannot follow `mathspec.merge` or `mathspec.rename`, and given names take their unit from the sidecar alone (unit finding 6).
+4. `docs/about/limits.md` declines unit checking at load. The checker stays outside mathspec, so the request does not reopen that decision.
+5. The OEO class (`about:`) serves one domain, energy, while mathspec serves any optimisation model. So the class mapping should stay outside mathspec. A free `tags:` mapping could carry it later if the maintainers choose that route.
+
+Draft: `docs/drafts/mathspec-836-comment.md`.
+
+### (b) Propose OEO terms
+
+**Go for five terms: time slice, year fraction, availability factor, capacity addition and specific investment cost. No-go for the other six gaps for now.**
+
+1. Each of the five appears in at least two frameworks: TIMES, OSeMOSYS (Open Source Energy Modelling System) or PyPSA.
+2. Each would turn a `broad` or `none` match into `exact` or `close`. With all five, TIMES would rise from 2 to 7 of 10 at `exact` or `close` (`g_yrfr`, `coef_af_up`, `ncap`, `ncap_pasti`, `obj_icost`), and `timeslice` would get a class. This is a projection, not a measurement.
+3. The other six are a role, model bookkeeping, a unit conversion or wiring, or they already work through a broad match. The draft lists why each was left out.
+4. The matches are one reviewer's judgement. An OEO contact should review the coverage table before the requester posts anything.
+
+Draft: `docs/drafts/oeo-term-proposals.md`.
+
+### (c) Keep developing the OET-internal tool
+
+**Go, with units first and OEO classes second.**
+
+1. The unit checker found a real question in both example specs, with no data and no change to mathspec. That is the clearest payoff of the prototype.
+2. The OEO mapping helps less for now. Its hit rate on the capacity-expansion spec is 20%, and the comparison table lines up only 3 rows.
+3. Next steps, in order:
+    1. Sidecars across merged and renamed specs, because real specs are built from fragments (plan section 8).
+    2. Run the checker on mathspec's full PyPSA examples, which weight snapshots and so should give costs in EUR.
+    3. Add OSeMOSYS as a third column once its spec is ported to mathspec 0.5.
+    4. If #836 lands, read units from the spec's `unit:` field and keep the sidecar for OEO classes only.
+4. Keep it OET-internal until mathspec decides on #836 and the OEO answers the term proposals.
