@@ -15,7 +15,7 @@ It is an internal prototype of OET (Open Energy Transition). It reads specs thro
 The project uses [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone <this repository> && cd mathspec-sidecar-oeo
+git clone https://github.com/open-energy-transition/mathspec-sidecar.git && cd mathspec-sidecar
 uv sync
 uv run pytest
 ```
